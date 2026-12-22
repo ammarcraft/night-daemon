@@ -1,0 +1,836 @@
+{
+  "updatedAt": "2026-12-22T17:01:33.763Z",
+  "cycleNumber": 1,
+  "planId": "night-daemon-cycle-1-1797958893758",
+  "runId": "trace_night-daemon-cycle-1-1797958893758",
+  "summary": {
+    "protocol": "omega-agent-orchestration-plan/v0",
+    "planId": "night-daemon-cycle-1-1797958893758",
+    "objective": "Run autonomous tech-debt cycle 1 on /workspaces/target-repo using branch night-shift/2026-12-22",
+    "participants": 4,
+    "workItems": 3,
+    "phases": [
+      "orient",
+      "divide",
+      "lease",
+      "delegate",
+      "synchronize",
+      "review",
+      "integrate",
+      "consolidate"
+    ],
+    "mergeStrategy": "reviewer_gate",
+    "learningMode": "consolidation_cycle",
+    "tasks": 3,
+    "contextLeases": 0,
+    "commitments": 3,
+    "expectedEvidenceRefs": 0
+  },
+  "plan": {
+    "protocol": "omega-agent-orchestration-plan/v0",
+    "createdAt": "2026-12-22T17:01:33.758Z",
+    "objective": "Run autonomous tech-debt cycle 1 on /workspaces/target-repo using branch night-shift/2026-12-22",
+    "conversationId": "night-shift-night-shift/2026-12-22",
+    "initiator": {
+      "id": "operator",
+      "name": "NightDaemon Orchestrator"
+    },
+    "participants": [
+      {
+        "endpoint": {
+          "id": "operator",
+          "name": "NightDaemon Orchestrator"
+        },
+        "role": "operator",
+        "required": true
+      },
+      {
+        "endpoint": {
+          "id": "scout",
+          "name": "Scout Agent"
+        },
+        "role": "researcher",
+        "required": true
+      },
+      {
+        "endpoint": {
+          "id": "patch",
+          "name": "Patch Agent"
+        },
+        "role": "owner",
+        "required": true
+      },
+      {
+        "endpoint": {
+          "id": "brief",
+          "name": "Brief Agent"
+        },
+        "role": "reviewer",
+        "required": true
+      }
+    ],
+    "workItems": [
+      {
+        "id": "scan-c1",
+        "title": "Scan target repository",
+        "objective": "Pull open issues via SonarQube Cloud API or fall back to local static scan",
+        "owner": {
+          "id": "scout",
+          "name": "Scout Agent"
+        },
+        "dependsOn": [],
+        "successCriteria": [
+          "Queue persisted atomically to runs/scout-queue.json"
+        ],
+        "expectedEvidence": [],
+        "contextRefs": [],
+        "memoryRefs": [],
+        "artifactRefs": [],
+        "allowedTools": [],
+        "priority": "normal"
+      },
+      {
+        "id": "patch-c1",
+        "title": "Patch SAFE items on isolated branch",
+        "objective": "Apply minimal tirion --prompt fixes strictly on night-shift/2026-12-22, verify, commit or revert",
+        "owner": {
+          "id": "patch",
+          "name": "Patch Agent"
+        },
+        "reviewer": {
+          "id": "operator",
+          "name": "NightDaemon Orchestrator"
+        },
+        "dependsOn": [
+          "scan-c1"
+        ],
+        "successCriteria": [
+          "Atomic state checkpoint persisted per phase",
+          "Protected branches untouched"
+        ],
+        "expectedEvidence": [],
+        "contextRefs": [],
+        "memoryRefs": [],
+        "artifactRefs": [],
+        "allowedTools": [],
+        "priority": "normal"
+      },
+      {
+        "id": "brief-c1",
+        "title": "Generate morning report",
+        "objective": "Write runs/morning-report.html and runs/morning-report.json with recovery timestamps",
+        "owner": {
+          "id": "brief",
+          "name": "Brief Agent"
+        },
+        "dependsOn": [
+          "patch-c1"
+        ],
+        "successCriteria": [
+          "All 4 honest handover sections populated"
+        ],
+        "expectedEvidence": [],
+        "contextRefs": [],
+        "memoryRefs": [],
+        "artifactRefs": [],
+        "allowedTools": [],
+        "priority": "normal"
+      }
+    ],
+    "phases": [
+      "orient",
+      "divide",
+      "lease",
+      "delegate",
+      "synchronize",
+      "review",
+      "integrate",
+      "consolidate"
+    ],
+    "mergeStrategy": "reviewer_gate",
+    "learningLoop": {
+      "mode": "consolidation_cycle",
+      "cadence": "after_merge",
+      "memoryKinds": [
+        "episodic",
+        "procedural"
+      ]
+    },
+    "expectedEvidenceRefs": [],
+    "planId": "night-daemon-cycle-1-1797958893758",
+    "tasks": [
+      {
+        "id": "task_night-daemon-cycle-1-1797958893758_scan-c1",
+        "from": {
+          "id": "operator",
+          "name": "NightDaemon Orchestrator"
+        },
+        "to": {
+          "id": "scout",
+          "name": "Scout Agent"
+        },
+        "objective": "Pull open issues via SonarQube Cloud API or fall back to local static scan",
+        "status": "accepted",
+        "successCriteria": [
+          "Queue persisted atomically to runs/scout-queue.json"
+        ],
+        "expectedEvidence": [],
+        "createdAt": "2026-12-22T17:01:33.758Z",
+        "updatedAt": "2026-12-22T17:01:33.758Z",
+        "metadata": {
+          "protocol": "omega-agent-orchestration-plan/v0",
+          "planId": "night-daemon-cycle-1-1797958893758",
+          "workItemId": "scan-c1",
+          "phase": "delegate",
+          "title": "Scan target repository",
+          "priority": "normal",
+          "dependsOn": []
+        }
+      },
+      {
+        "id": "task_night-daemon-cycle-1-1797958893758_patch-c1",
+        "from": {
+          "id": "operator",
+          "name": "NightDaemon Orchestrator"
+        },
+        "to": {
+          "id": "patch",
+          "name": "Patch Agent"
+        },
+        "objective": "Apply minimal tirion --prompt fixes strictly on night-shift/2026-12-22, verify, commit or revert",
+        "status": "accepted",
+        "successCriteria": [
+          "Atomic state checkpoint persisted per phase",
+          "Protected branches untouched"
+        ],
+        "expectedEvidence": [],
+        "createdAt": "2026-12-22T17:01:33.758Z",
+        "updatedAt": "2026-12-22T17:01:33.758Z",
+        "metadata": {
+          "protocol": "omega-agent-orchestration-plan/v0",
+          "planId": "night-daemon-cycle-1-1797958893758",
+          "workItemId": "patch-c1",
+          "phase": "delegate",
+          "title": "Patch SAFE items on isolated branch",
+          "priority": "normal",
+          "dependsOn": [
+            "scan-c1"
+          ]
+        }
+      },
+      {
+        "id": "task_night-daemon-cycle-1-1797958893758_brief-c1",
+        "from": {
+          "id": "operator",
+          "name": "NightDaemon Orchestrator"
+        },
+        "to": {
+          "id": "brief",
+          "name": "Brief Agent"
+        },
+        "objective": "Write runs/morning-report.html and runs/morning-report.json with recovery timestamps",
+        "status": "accepted",
+        "successCriteria": [
+          "All 4 honest handover sections populated"
+        ],
+        "expectedEvidence": [],
+        "createdAt": "2026-12-22T17:01:33.758Z",
+        "updatedAt": "2026-12-22T17:01:33.758Z",
+        "metadata": {
+          "protocol": "omega-agent-orchestration-plan/v0",
+          "planId": "night-daemon-cycle-1-1797958893758",
+          "workItemId": "brief-c1",
+          "phase": "delegate",
+          "title": "Generate morning report",
+          "priority": "normal",
+          "dependsOn": [
+            "patch-c1"
+          ]
+        }
+      }
+    ],
+    "contextLeases": [],
+    "delegationMessages": [
+      {
+        "id": "msg_night-daemon-cycle-1-1797958893758_scan-c1_delegate",
+        "conversationId": "night-shift-night-shift/2026-12-22",
+        "taskId": "task_night-daemon-cycle-1-1797958893758_scan-c1",
+        "from": {
+          "id": "operator",
+          "name": "NightDaemon Orchestrator"
+        },
+        "to": {
+          "id": "scout",
+          "name": "Scout Agent"
+        },
+        "intent": "delegation",
+        "content": {
+          "workItemId": "scan-c1",
+          "title": "Scan target repository",
+          "objective": "Pull open issues via SonarQube Cloud API or fall back to local static scan",
+          "successCriteria": [
+            "Queue persisted atomically to runs/scout-queue.json"
+          ],
+          "dependsOn": [],
+          "expectedEvidence": []
+        },
+        "contentSummary": "Scan target repository",
+        "priority": "normal",
+        "timestamp": "2026-12-22T17:01:33.758Z",
+        "metadata": {
+          "protocol": "omega-agent-orchestration-plan/v0",
+          "planId": "night-daemon-cycle-1-1797958893758",
+          "workItemId": "scan-c1",
+          "phase": "delegate"
+        }
+      },
+      {
+        "id": "msg_night-daemon-cycle-1-1797958893758_patch-c1_delegate",
+        "conversationId": "night-shift-night-shift/2026-12-22",
+        "taskId": "task_night-daemon-cycle-1-1797958893758_patch-c1",
+        "from": {
+          "id": "operator",
+          "name": "NightDaemon Orchestrator"
+        },
+        "to": {
+          "id": "patch",
+          "name": "Patch Agent"
+        },
+        "intent": "delegation",
+        "content": {
+          "workItemId": "patch-c1",
+          "title": "Patch SAFE items on isolated branch",
+          "objective": "Apply minimal tirion --prompt fixes strictly on night-shift/2026-12-22, verify, commit or revert",
+          "successCriteria": [
+            "Atomic state checkpoint persisted per phase",
+            "Protected branches untouched"
+          ],
+          "dependsOn": [
+            "scan-c1"
+          ],
+          "expectedEvidence": []
+        },
+        "contentSummary": "Patch SAFE items on isolated branch",
+        "priority": "normal",
+        "timestamp": "2026-12-22T17:01:33.758Z",
+        "metadata": {
+          "protocol": "omega-agent-orchestration-plan/v0",
+          "planId": "night-daemon-cycle-1-1797958893758",
+          "workItemId": "patch-c1",
+          "phase": "delegate"
+        }
+      },
+      {
+        "id": "msg_night-daemon-cycle-1-1797958893758_brief-c1_delegate",
+        "conversationId": "night-shift-night-shift/2026-12-22",
+        "taskId": "task_night-daemon-cycle-1-1797958893758_brief-c1",
+        "from": {
+          "id": "operator",
+          "name": "NightDaemon Orchestrator"
+        },
+        "to": {
+          "id": "brief",
+          "name": "Brief Agent"
+        },
+        "intent": "delegation",
+        "content": {
+          "workItemId": "brief-c1",
+          "title": "Generate morning report",
+          "objective": "Write runs/morning-report.html and runs/morning-report.json with recovery timestamps",
+          "successCriteria": [
+            "All 4 honest handover sections populated"
+          ],
+          "dependsOn": [
+            "patch-c1"
+          ],
+          "expectedEvidence": []
+        },
+        "contentSummary": "Generate morning report",
+        "priority": "normal",
+        "timestamp": "2026-12-22T17:01:33.758Z",
+        "metadata": {
+          "protocol": "omega-agent-orchestration-plan/v0",
+          "planId": "night-daemon-cycle-1-1797958893758",
+          "workItemId": "brief-c1",
+          "phase": "delegate"
+        }
+      }
+    ],
+    "commitments": [
+      {
+        "id": "commitment_night-daemon-cycle-1-1797958893758_scan-c1",
+        "taskId": "task_night-daemon-cycle-1-1797958893758_scan-c1",
+        "from": {
+          "id": "scout",
+          "name": "Scout Agent"
+        },
+        "to": {
+          "id": "operator",
+          "name": "NightDaemon Orchestrator"
+        },
+        "statement": "Deliver Scan target repository with reviewable evidence.",
+        "status": "accepted",
+        "dependencies": [],
+        "createdAt": "2026-12-22T17:01:33.758Z",
+        "updatedAt": "2026-12-22T17:01:33.758Z",
+        "metadata": {
+          "protocol": "omega-agent-orchestration-plan/v0",
+          "planId": "night-daemon-cycle-1-1797958893758",
+          "workItemId": "scan-c1",
+          "phase": "synchronize"
+        }
+      },
+      {
+        "id": "commitment_night-daemon-cycle-1-1797958893758_patch-c1",
+        "taskId": "task_night-daemon-cycle-1-1797958893758_patch-c1",
+        "from": {
+          "id": "patch",
+          "name": "Patch Agent"
+        },
+        "to": {
+          "id": "operator",
+          "name": "NightDaemon Orchestrator"
+        },
+        "statement": "Deliver Patch SAFE items on isolated branch with reviewable evidence.",
+        "status": "accepted",
+        "dependencies": [
+          "scan-c1"
+        ],
+        "createdAt": "2026-12-22T17:01:33.758Z",
+        "updatedAt": "2026-12-22T17:01:33.758Z",
+        "metadata": {
+          "protocol": "omega-agent-orchestration-plan/v0",
+          "planId": "night-daemon-cycle-1-1797958893758",
+          "workItemId": "patch-c1",
+          "phase": "synchronize"
+        }
+      },
+      {
+        "id": "commitment_night-daemon-cycle-1-1797958893758_brief-c1",
+        "taskId": "task_night-daemon-cycle-1-1797958893758_brief-c1",
+        "from": {
+          "id": "brief",
+          "name": "Brief Agent"
+        },
+        "to": {
+          "id": "operator",
+          "name": "NightDaemon Orchestrator"
+        },
+        "statement": "Deliver Generate morning report with reviewable evidence.",
+        "status": "accepted",
+        "dependencies": [
+          "patch-c1"
+        ],
+        "createdAt": "2026-12-22T17:01:33.758Z",
+        "updatedAt": "2026-12-22T17:01:33.758Z",
+        "metadata": {
+          "protocol": "omega-agent-orchestration-plan/v0",
+          "planId": "night-daemon-cycle-1-1797958893758",
+          "workItemId": "brief-c1",
+          "phase": "synchronize"
+        }
+      }
+    ],
+    "fingerprint": "33e26947e3558feee4344fde1a079e67dd8788a646f0d63086cda7db00e5d4bb"
+  },
+  "trace": {
+    "id": "trace_night-daemon-cycle-1-1797958893758",
+    "conversationId": "night-shift-night-shift/2026-12-22",
+    "taskId": "night-daemon-cycle-1-1797958893758",
+    "endpoints": [
+      {
+        "id": "operator",
+        "kind": "agent",
+        "name": "NightDaemon Orchestrator"
+      },
+      {
+        "id": "scout",
+        "kind": "agent",
+        "name": "Scout Agent"
+      },
+      {
+        "id": "patch",
+        "kind": "agent",
+        "name": "Patch Agent"
+      },
+      {
+        "id": "brief",
+        "kind": "agent",
+        "name": "Brief Agent"
+      }
+    ],
+    "events": [
+      {
+        "id": "evt_task_night-daemon-cycle-1-1797958893758_scan-c1",
+        "kind": "agent.task.delegated",
+        "timestamp": "2026-12-22T17:01:33.758Z",
+        "task": {
+          "id": "task_night-daemon-cycle-1-1797958893758_scan-c1",
+          "from": {
+            "id": "operator",
+            "name": "NightDaemon Orchestrator"
+          },
+          "to": {
+            "id": "scout",
+            "name": "Scout Agent"
+          },
+          "objective": "Pull open issues via SonarQube Cloud API or fall back to local static scan",
+          "status": "accepted",
+          "successCriteria": [
+            "Queue persisted atomically to runs/scout-queue.json"
+          ],
+          "expectedEvidence": [],
+          "createdAt": "2026-12-22T17:01:33.758Z",
+          "updatedAt": "2026-12-22T17:01:33.758Z",
+          "metadata": {
+            "protocol": "omega-agent-orchestration-plan/v0",
+            "planId": "night-daemon-cycle-1-1797958893758",
+            "workItemId": "scan-c1",
+            "phase": "delegate",
+            "title": "Scan target repository",
+            "priority": "normal",
+            "dependsOn": []
+          }
+        },
+        "metadata": {
+          "protocol": "omega-agent-orchestration-plan/v0",
+          "planId": "night-daemon-cycle-1-1797958893758",
+          "phase": "delegate",
+          "workItemId": "scan-c1"
+        }
+      },
+      {
+        "id": "evt_task_night-daemon-cycle-1-1797958893758_patch-c1",
+        "kind": "agent.task.delegated",
+        "timestamp": "2026-12-22T17:01:33.758Z",
+        "task": {
+          "id": "task_night-daemon-cycle-1-1797958893758_patch-c1",
+          "from": {
+            "id": "operator",
+            "name": "NightDaemon Orchestrator"
+          },
+          "to": {
+            "id": "patch",
+            "name": "Patch Agent"
+          },
+          "objective": "Apply minimal tirion --prompt fixes strictly on night-shift/2026-12-22, verify, commit or revert",
+          "status": "accepted",
+          "successCriteria": [
+            "Atomic state checkpoint persisted per phase",
+            "Protected branches untouched"
+          ],
+          "expectedEvidence": [],
+          "createdAt": "2026-12-22T17:01:33.758Z",
+          "updatedAt": "2026-12-22T17:01:33.758Z",
+          "metadata": {
+            "protocol": "omega-agent-orchestration-plan/v0",
+            "planId": "night-daemon-cycle-1-1797958893758",
+            "workItemId": "patch-c1",
+            "phase": "delegate",
+            "title": "Patch SAFE items on isolated branch",
+            "priority": "normal",
+            "dependsOn": [
+              "scan-c1"
+            ]
+          }
+        },
+        "metadata": {
+          "protocol": "omega-agent-orchestration-plan/v0",
+          "planId": "night-daemon-cycle-1-1797958893758",
+          "phase": "delegate",
+          "workItemId": "patch-c1"
+        }
+      },
+      {
+        "id": "evt_task_night-daemon-cycle-1-1797958893758_brief-c1",
+        "kind": "agent.task.delegated",
+        "timestamp": "2026-12-22T17:01:33.758Z",
+        "task": {
+          "id": "task_night-daemon-cycle-1-1797958893758_brief-c1",
+          "from": {
+            "id": "operator",
+            "name": "NightDaemon Orchestrator"
+          },
+          "to": {
+            "id": "brief",
+            "name": "Brief Agent"
+          },
+          "objective": "Write runs/morning-report.html and runs/morning-report.json with recovery timestamps",
+          "status": "accepted",
+          "successCriteria": [
+            "All 4 honest handover sections populated"
+          ],
+          "expectedEvidence": [],
+          "createdAt": "2026-12-22T17:01:33.758Z",
+          "updatedAt": "2026-12-22T17:01:33.758Z",
+          "metadata": {
+            "protocol": "omega-agent-orchestration-plan/v0",
+            "planId": "night-daemon-cycle-1-1797958893758",
+            "workItemId": "brief-c1",
+            "phase": "delegate",
+            "title": "Generate morning report",
+            "priority": "normal",
+            "dependsOn": [
+              "patch-c1"
+            ]
+          }
+        },
+        "metadata": {
+          "protocol": "omega-agent-orchestration-plan/v0",
+          "planId": "night-daemon-cycle-1-1797958893758",
+          "phase": "delegate",
+          "workItemId": "brief-c1"
+        }
+      },
+      {
+        "id": "evt_msg_night-daemon-cycle-1-1797958893758_scan-c1_delegate",
+        "kind": "agent.message.sent",
+        "timestamp": "2026-12-22T17:01:33.758Z",
+        "message": {
+          "id": "msg_night-daemon-cycle-1-1797958893758_scan-c1_delegate",
+          "conversationId": "night-shift-night-shift/2026-12-22",
+          "taskId": "task_night-daemon-cycle-1-1797958893758_scan-c1",
+          "from": {
+            "id": "operator",
+            "name": "NightDaemon Orchestrator"
+          },
+          "to": {
+            "id": "scout",
+            "name": "Scout Agent"
+          },
+          "intent": "delegation",
+          "content": {
+            "workItemId": "scan-c1",
+            "title": "Scan target repository",
+            "objective": "Pull open issues via SonarQube Cloud API or fall back to local static scan",
+            "successCriteria": [
+              "Queue persisted atomically to runs/scout-queue.json"
+            ],
+            "dependsOn": [],
+            "expectedEvidence": []
+          },
+          "contentSummary": "Scan target repository",
+          "priority": "normal",
+          "timestamp": "2026-12-22T17:01:33.758Z",
+          "metadata": {
+            "protocol": "omega-agent-orchestration-plan/v0",
+            "planId": "night-daemon-cycle-1-1797958893758",
+            "workItemId": "scan-c1",
+            "phase": "delegate"
+          }
+        },
+        "metadata": {
+          "protocol": "omega-agent-orchestration-plan/v0",
+          "planId": "night-daemon-cycle-1-1797958893758",
+          "phase": "delegate",
+          "workItemId": "scan-c1"
+        }
+      },
+      {
+        "id": "evt_msg_night-daemon-cycle-1-1797958893758_patch-c1_delegate",
+        "kind": "agent.message.sent",
+        "timestamp": "2026-12-22T17:01:33.758Z",
+        "message": {
+          "id": "msg_night-daemon-cycle-1-1797958893758_patch-c1_delegate",
+          "conversationId": "night-shift-night-shift/2026-12-22",
+          "taskId": "task_night-daemon-cycle-1-1797958893758_patch-c1",
+          "from": {
+            "id": "operator",
+            "name": "NightDaemon Orchestrator"
+          },
+          "to": {
+            "id": "patch",
+            "name": "Patch Agent"
+          },
+          "intent": "delegation",
+          "content": {
+            "workItemId": "patch-c1",
+            "title": "Patch SAFE items on isolated branch",
+            "objective": "Apply minimal tirion --prompt fixes strictly on night-shift/2026-12-22, verify, commit or revert",
+            "successCriteria": [
+              "Atomic state checkpoint persisted per phase",
+              "Protected branches untouched"
+            ],
+            "dependsOn": [
+              "scan-c1"
+            ],
+            "expectedEvidence": []
+          },
+          "contentSummary": "Patch SAFE items on isolated branch",
+          "priority": "normal",
+          "timestamp": "2026-12-22T17:01:33.758Z",
+          "metadata": {
+            "protocol": "omega-agent-orchestration-plan/v0",
+            "planId": "night-daemon-cycle-1-1797958893758",
+            "workItemId": "patch-c1",
+            "phase": "delegate"
+          }
+        },
+        "metadata": {
+          "protocol": "omega-agent-orchestration-plan/v0",
+          "planId": "night-daemon-cycle-1-1797958893758",
+          "phase": "delegate",
+          "workItemId": "patch-c1"
+        }
+      },
+      {
+        "id": "evt_msg_night-daemon-cycle-1-1797958893758_brief-c1_delegate",
+        "kind": "agent.message.sent",
+        "timestamp": "2026-12-22T17:01:33.758Z",
+        "message": {
+          "id": "msg_night-daemon-cycle-1-1797958893758_brief-c1_delegate",
+          "conversationId": "night-shift-night-shift/2026-12-22",
+          "taskId": "task_night-daemon-cycle-1-1797958893758_brief-c1",
+          "from": {
+            "id": "operator",
+            "name": "NightDaemon Orchestrator"
+          },
+          "to": {
+            "id": "brief",
+            "name": "Brief Agent"
+          },
+          "intent": "delegation",
+          "content": {
+            "workItemId": "brief-c1",
+            "title": "Generate morning report",
+            "objective": "Write runs/morning-report.html and runs/morning-report.json with recovery timestamps",
+            "successCriteria": [
+              "All 4 honest handover sections populated"
+            ],
+            "dependsOn": [
+              "patch-c1"
+            ],
+            "expectedEvidence": []
+          },
+          "contentSummary": "Generate morning report",
+          "priority": "normal",
+          "timestamp": "2026-12-22T17:01:33.758Z",
+          "metadata": {
+            "protocol": "omega-agent-orchestration-plan/v0",
+            "planId": "night-daemon-cycle-1-1797958893758",
+            "workItemId": "brief-c1",
+            "phase": "delegate"
+          }
+        },
+        "metadata": {
+          "protocol": "omega-agent-orchestration-plan/v0",
+          "planId": "night-daemon-cycle-1-1797958893758",
+          "phase": "delegate",
+          "workItemId": "brief-c1"
+        }
+      },
+      {
+        "id": "evt_commitment_night-daemon-cycle-1-1797958893758_scan-c1",
+        "kind": "agent.commitment.updated",
+        "timestamp": "2026-12-22T17:01:33.758Z",
+        "commitment": {
+          "id": "commitment_night-daemon-cycle-1-1797958893758_scan-c1",
+          "taskId": "task_night-daemon-cycle-1-1797958893758_scan-c1",
+          "from": {
+            "id": "scout",
+            "name": "Scout Agent"
+          },
+          "to": {
+            "id": "operator",
+            "name": "NightDaemon Orchestrator"
+          },
+          "statement": "Deliver Scan target repository with reviewable evidence.",
+          "status": "accepted",
+          "dependencies": [],
+          "createdAt": "2026-12-22T17:01:33.758Z",
+          "updatedAt": "2026-12-22T17:01:33.758Z",
+          "metadata": {
+            "protocol": "omega-agent-orchestration-plan/v0",
+            "planId": "night-daemon-cycle-1-1797958893758",
+            "workItemId": "scan-c1",
+            "phase": "synchronize"
+          }
+        },
+        "metadata": {
+          "protocol": "omega-agent-orchestration-plan/v0",
+          "planId": "night-daemon-cycle-1-1797958893758",
+          "phase": "synchronize",
+          "workItemId": "scan-c1"
+        }
+      },
+      {
+        "id": "evt_commitment_night-daemon-cycle-1-1797958893758_patch-c1",
+        "kind": "agent.commitment.updated",
+        "timestamp": "2026-12-22T17:01:33.758Z",
+        "commitment": {
+          "id": "commitment_night-daemon-cycle-1-1797958893758_patch-c1",
+          "taskId": "task_night-daemon-cycle-1-1797958893758_patch-c1",
+          "from": {
+            "id": "patch",
+            "name": "Patch Agent"
+          },
+          "to": {
+            "id": "operator",
+            "name": "NightDaemon Orchestrator"
+          },
+          "statement": "Deliver Patch SAFE items on isolated branch with reviewable evidence.",
+          "status": "accepted",
+          "dependencies": [
+            "scan-c1"
+          ],
+          "createdAt": "2026-12-22T17:01:33.758Z",
+          "updatedAt": "2026-12-22T17:01:33.758Z",
+          "metadata": {
+            "protocol": "omega-agent-orchestration-plan/v0",
+            "planId": "night-daemon-cycle-1-1797958893758",
+            "workItemId": "patch-c1",
+            "phase": "synchronize"
+          }
+        },
+        "metadata": {
+          "protocol": "omega-agent-orchestration-plan/v0",
+          "planId": "night-daemon-cycle-1-1797958893758",
+          "phase": "synchronize",
+          "workItemId": "patch-c1"
+        }
+      },
+      {
+        "id": "evt_commitment_night-daemon-cycle-1-1797958893758_brief-c1",
+        "kind": "agent.commitment.updated",
+        "timestamp": "2026-12-22T17:01:33.758Z",
+        "commitment": {
+          "id": "commitment_night-daemon-cycle-1-1797958893758_brief-c1",
+          "taskId": "task_night-daemon-cycle-1-1797958893758_brief-c1",
+          "from": {
+            "id": "brief",
+            "name": "Brief Agent"
+          },
+          "to": {
+            "id": "operator",
+            "name": "NightDaemon Orchestrator"
+          },
+          "statement": "Deliver Generate morning report with reviewable evidence.",
+          "status": "accepted",
+          "dependencies": [
+            "patch-c1"
+          ],
+          "createdAt": "2026-12-22T17:01:33.758Z",
+          "updatedAt": "2026-12-22T17:01:33.758Z",
+          "metadata": {
+            "protocol": "omega-agent-orchestration-plan/v0",
+            "planId": "night-daemon-cycle-1-1797958893758",
+            "workItemId": "brief-c1",
+            "phase": "synchronize"
+          }
+        },
+        "metadata": {
+          "protocol": "omega-agent-orchestration-plan/v0",
+          "planId": "night-daemon-cycle-1-1797958893758",
+          "phase": "synchronize",
+          "workItemId": "brief-c1"
+        }
+      }
+    ],
+    "startedAt": "2026-12-22T17:01:33.758Z",
+    "metadata": {
+      "protocol": "omega-agent-orchestration-plan/v0",
+      "planId": "night-daemon-cycle-1-1797958893758",
+      "objective": "Run autonomous tech-debt cycle 1 on /workspaces/target-repo using branch night-shift/2026-12-22"
+    }
+  }
+}

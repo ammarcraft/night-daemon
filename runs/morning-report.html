@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>NightDaemon Morning Report</title>
+  <style>
+    body { margin: 0; background: #0b0f17; color: #e5e7eb; font-family: system-ui, -apple-system, sans-serif; line-height: 1.5; }
+    main { max-width: 960px; margin: 0 auto; padding: 32px 20px 64px; }
+    h1 { margin: 0 0 8px; font-size: 28px; color: #f9fafb; }
+    h2 { margin: 0 0 12px; font-size: 18px; color: #f3f4f6; }
+    .meta { color: #9ca3af; font-size: 14px; margin-bottom: 24px; }
+    .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 12px; margin-bottom: 24px; }
+    .stat { background: #111827; border: 1px solid #1f2937; border-radius: 10px; padding: 14px; }
+    .stat strong { display: block; font-size: 24px; color: #f9fafb; }
+    .stat span { font-size: 12px; color: #9ca3af; text-transform: uppercase; letter-spacing: 0.04em; }
+    section { background: #111827; border: 1px solid #1f2937; border-radius: 12px; padding: 18px 20px; margin-bottom: 16px; }
+    ul { margin: 0; padding-left: 18px; }
+    li { margin-bottom: 10px; word-break: break-word; }
+    code { background: #1f2937; padding: 2px 6px; border-radius: 5px; font-size: 13px; color: #93c5fd; }
+    .empty { color: #9ca3af; font-style: italic; margin: 0; }
+    .ok { color: #34d399; }
+    .warn { color: #fbbf24; }
+    .bad { color: #f87171; }
+    .note { color: #cbd5e1; font-size: 13px; display: block; margin-top: 2px; }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>NightDaemon Morning Report</h1>
+    <p class="meta">Generated: 2026-12-22T17:02:01.201Z · Duration: 0h 0m 27s · Cycles: 1 · Branch: <code>night-shift/2026-12-22</code></p>
+    <div class="stats">
+      <div class="stat"><strong class="ok">1</strong><span>Fixed &amp; Passed</span></div>
+      <div class="stat"><strong class="bad">0</strong><span>Tried &amp; Reverted</span></div>
+      <div class="stat"><strong class="warn">0</strong><span>Skipped (Risky)</span></div>
+      <div class="stat"><strong>5</strong><span>Still Pending</span></div>
+      <div class="stat"><strong>0</strong><span>Crash Recoveries</span></div>
+    </div>
+
+    <section>
+      <h2>1. Fixed &amp; Passed</h2>
+      <ul><li><code>components/sections/Footer.tsx:32</code> — typescript:S8786 <span class="note">Commit: <code>c7eb35d</code> · Verified via: git diff --check (install target node_modules for tsc) · Attempts: 1</span></li></ul>
+    </section>
+
+    <section>
+      <h2>2. Tried &amp; Reverted (What Broke)</h2>
+      <p class="empty">No items reverted.</p>
+    </section>
+
+    <section>
+      <h2>3. Skipped (Too Risky)</h2>
+      <p class="empty">No risky items flagged.</p>
+    </section>
+
+    <section>
+      <h2>4. Needs Your Approval</h2>
+      <p>PR-ready branch: <code>night-shift/2026-12-22</code> (main was never modified; nothing was auto-pushed or auto-merged).</p>
+      <p class="note">1 commit(s) ready for human diff review. 5 safe item(s) remain queued for future cycles.</p>
+    </section>
+
+    <section>
+      <h2>Crash-Recovery Timestamps</h2>
+      <p class="empty">No crash recoveries recorded yet.</p>
+    </section>
+
+    <section><h2>Omega Orchestration Trace</h2><p class="note">Plan: <code>night-daemon-cycle-1-1797958893758</code> · Run: <code>trace_night-daemon-cycle-1-1797958893758</code> · Receipt: <code>cycle_completed</code></p></section>
+  </main>
+</body>
+</html>

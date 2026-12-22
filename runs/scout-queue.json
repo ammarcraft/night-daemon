@@ -1,0 +1,80 @@
+[
+  {
+    "id": "AaKeqWmgdff_oJVnu4GU",
+    "file": "components/sections/Footer.tsx",
+    "line": 32,
+    "rule": "typescript:S8786",
+    "severity": "MAJOR",
+    "type": "CODE_SMELL",
+    "message": "Simplify this regular expression to reduce its runtime, as it has super-linear performance due to backtracking.",
+    "risk": "SAFE",
+    "source": "sonarqube",
+    "status": "PENDING",
+    "attempts": 0
+  },
+  {
+    "id": "AaKeqWn2dff_oJVnu4GW",
+    "file": "app/admin/appointments/page.tsx",
+    "line": 69,
+    "rule": "typescript:S9383",
+    "severity": "MAJOR",
+    "type": "BUG",
+    "message": "Promises must be awaited, end with a call to .catch, end with a call to .then with a rejection handler or be explicitly marked as ignored with the `void` operator.",
+    "risk": "SAFE",
+    "source": "sonarqube",
+    "status": "PENDING",
+    "attempts": 0
+  },
+  {
+    "id": "AaKeqWn2dff_oJVnu4GX",
+    "file": "app/admin/appointments/page.tsx",
+    "line": 76,
+    "rule": "typescript:S9383",
+    "severity": "MAJOR",
+    "type": "BUG",
+    "message": "Promises must be awaited, end with a call to .catch, end with a call to .then with a rejection handler or be explicitly marked as ignored with the `void` operator.",
+    "risk": "SAFE",
+    "source": "sonarqube",
+    "status": "PENDING",
+    "attempts": 0
+  },
+  {
+    "id": "AaKeqWn2dff_oJVnu4GY",
+    "file": "app/admin/appointments/page.tsx",
+    "line": 85,
+    "rule": "typescript:S9383",
+    "severity": "MAJOR",
+    "type": "BUG",
+    "message": "Promises must be awaited, end with a call to .catch, end with a call to .then with a rejection handler or be explicitly marked as ignored with the `void` operator.",
+    "risk": "SAFE",
+    "source": "sonarqube",
+    "status": "PENDING",
+    "attempts": 0
+  },
+  {
+    "id": "AaKeqWn2dff_oJVnu4GZ",
+    "file": "app/admin/appointments/page.tsx",
+    "line": 156,
+    "rule": "typescript:S9383",
+    "severity": "MAJOR",
+    "type": "BUG",
+    "message": "Promises must be awaited, end with a call to .catch, end with a call to .then with a rejection handler or be explicitly marked as ignored with the `void` operator.",
+    "risk": "SAFE",
+    "source": "sonarqube",
+    "status": "PENDING",
+    "attempts": 0
+  },
+  {
+    "id": "AaKeqWnvdff_oJVnu4GV",
+    "file": "components/ui/BeforeAfterSlider.tsx",
+    "line": 39,
+    "rule": "typescript:S6848",
+    "severity": "MAJOR",
+    "type": "CODE_SMELL",
+    "message": "Avoid non-native interactive elements. If using native HTML is not possible, add an appropriate role and support for tabbing, mouse, keyboard, and touch inputs to an interactive content element.",
+    "risk": "SAFE",
+    "source": "sonarqube",
+    "status": "PENDING",
+    "attempts": 0
+  }
+]
