@@ -3,136 +3,229 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>NightDaemon — Overnight Shift Dashboard</title>
-  <meta name="description" content="Live static dashboard rendering NightDaemon overnight shift artifacts from runs/morning-report.json, runs/omega-plan.json, and runs/night-shift.log.">
+  <title>NightDaemon — Autonomous Overnight Tech-Debt Crew</title>
+  <meta name="description" content="Interactive dashboard for NightDaemon's overnight run on ammarcraft/Clinic-Os using Tirion CLI, Omega orchestration, and SonarQube Cloud.">
   <style>
     :root {
-      --bg: #111111;
-      --surface: #181b20;
-      --surface-2: #20252d;
-      --border: #2c333f;
-      --text: #dceeff;
-      --muted: #9eb3c7;
-      --accent: #00a896;
-      --accent-soft: rgba(0, 168, 150, 0.14);
-      --warn: #f59e0b;
-      --warn-soft: rgba(245, 158, 11, 0.14);
-      --neutral-soft: rgba(220, 238, 255, 0.08);
-      --btn-text: #06211e;
-      --radius: 14px;
+      --bg: #07080f;
+      --bg-glow-a: rgba(255, 46, 147, 0.16);
+      --bg-glow-b: rgba(34, 230, 255, 0.16);
+      --surface: rgba(15, 17, 27, 0.88);
+      --surface-solid: #11131f;
+      --surface-2: rgba(29, 33, 52, 0.92);
+      --border: #2a2f46;
+      --border-strong: #3e4566;
+      --text: #f3f7ff;
+      --muted: #9aa6bf;
+      --neon-pink: #ff2e93;
+      --neon-cyan: #22e6ff;
+      --gold: #facc15;
+      --gold-ink: #0b0c12;
+      --emerald: #00e0c6;
+      --emerald-soft: rgba(0, 224, 198, 0.14);
+      --amber: #f59e0b;
+      --amber-soft: rgba(245, 158, 11, 0.16);
+      --pink-soft: rgba(255, 46, 147, 0.14);
+      --cyan-soft: rgba(34, 230, 255, 0.13);
+      --radius: 12px;
       --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
       --sans: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
     }
 
     html[data-theme="light"] {
-      --bg: #f4f9ff;
-      --surface: #ffffff;
+      --bg: #edf5ff;
+      --bg-glow-a: rgba(219, 39, 119, 0.10);
+      --bg-glow-b: rgba(2, 132, 199, 0.12);
+      --surface: rgba(255, 255, 255, 0.92);
+      --surface-solid: #ffffff;
       --surface-2: #dceeff;
-      --border: #bfd6ec;
-      --text: #111111;
-      --muted: #3f5063;
-      --accent: #007a6d;
-      --accent-soft: rgba(0, 122, 109, 0.12);
-      --warn: #9a5b00;
-      --warn-soft: rgba(245, 158, 11, 0.16);
-      --neutral-soft: rgba(17, 17, 17, 0.06);
-      --btn-text: #ffffff;
+      --border: #bdd4ec;
+      --border-strong: #8fb4d9;
+      --text: #0f172a;
+      --muted: #475569;
+      --neon-pink: #d61c72;
+      --neon-cyan: #0284c7;
+      --gold: #eab308;
+      --gold-ink: #0f172a;
+      --emerald: #007a6d;
+      --emerald-soft: rgba(0, 122, 109, 0.12);
+      --amber: #9a5b00;
+      --amber-soft: rgba(245, 158, 11, 0.16);
+      --pink-soft: rgba(214, 28, 114, 0.10);
+      --cyan-soft: rgba(2, 132, 199, 0.10);
     }
 
     * {
       box-sizing: border-box;
     }
 
+    html {
+      scroll-behavior: smooth;
+    }
+
     body {
       margin: 0;
-      background: var(--bg);
+      min-height: 100vh;
+      background-color: var(--bg);
+      background-image:
+        radial-gradient(circle at 22% 18%, var(--bg-glow-a), transparent 36%),
+        radial-gradient(circle at 72% 12%, var(--bg-glow-b), transparent 34%);
       color: var(--text);
       font-family: var(--sans);
       line-height: 1.5;
-      -webkit-font-smoothing: antialiased;
+      overflow-x: clip;
+    }
+
+    #weather-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 30;
     }
 
     a {
-      color: var(--accent);
+      color: var(--neon-cyan);
       text-decoration: none;
     }
 
-    a:hover,
-    a:focus-visible {
+    a:hover {
       text-decoration: underline;
     }
 
     button:focus-visible,
-    summary:focus-visible,
-    a:focus-visible {
-      outline: 2px solid var(--accent);
+    a:focus-visible,
+    input:focus-visible,
+    summary:focus-visible {
+      outline: 2px solid var(--gold);
       outline-offset: 2px;
     }
 
-    .container {
-      max-width: 1120px;
-      margin: 0 auto;
-      padding: 24px 20px 56px;
-    }
-
     .topbar {
-      display: flex;
-      flex-wrap: wrap;
-      justify-content: space-between;
-      align-items: flex-start;
-      gap: 16px;
-      padding-bottom: 20px;
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      background: rgba(7, 8, 15, 0.84);
+      backdrop-filter: blur(12px);
       border-bottom: 1px solid var(--border);
     }
 
-    .brand-row {
+    html[data-theme="light"] .topbar {
+      background: rgba(237, 245, 255, 0.86);
+    }
+
+    .topbar-inner {
+      max-width: 1180px;
+      margin: 0 auto;
+      padding: 10px 20px;
       display: flex;
       flex-wrap: wrap;
       align-items: center;
+      justify-content: space-between;
       gap: 10px;
     }
 
-    .brand-dot {
-      width: 11px;
-      height: 11px;
-      border-radius: 50%;
-      background: var(--accent);
-      flex-shrink: 0;
+    .brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 9px;
+      color: var(--text);
+      font-family: var(--mono);
+      font-weight: 700;
+      font-size: 0.9rem;
+      letter-spacing: 0.06em;
     }
 
-    h1 {
-      margin: 0;
-      font-size: clamp(1.5rem, 2.5vw, 2rem);
-      letter-spacing: -0.02em;
+    .brand:hover {
+      text-decoration: none;
     }
 
-    .subtitle {
-      margin: 6px 0 0;
+    .brand-mark {
+      width: 24px;
+      height: 24px;
+      border-radius: 6px;
+      display: grid;
+      place-items: center;
+      background: #0d1d17;
+      border: 1px solid #34d399;
+      color: #6ee7b7;
+      font-size: 0.72rem;
+    }
+
+    .nav-links {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 14px;
+      font-family: var(--mono);
+      font-size: 0.75rem;
+      text-transform: uppercase;
+      letter-spacing: 0.07em;
+    }
+
+    .nav-links a {
       color: var(--muted);
-      font-size: 0.95rem;
-      max-width: 68ch;
     }
 
-    .actions {
+    .nav-links a:hover {
+      color: var(--text);
+      text-decoration: none;
+    }
+
+    .top-controls {
       display: flex;
       flex-wrap: wrap;
       align-items: center;
-      gap: 10px;
+      gap: 6px;
+    }
+
+    .weather-group {
+      display: inline-flex;
+      flex-wrap: wrap;
+      padding: 3px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--surface-solid);
+      gap: 2px;
+    }
+
+    .wx-btn {
+      border: 0;
+      border-radius: 6px;
+      padding: 5px 9px;
+      font-family: var(--mono);
+      font-size: 0.72rem;
+      font-weight: 600;
+      color: var(--muted);
+      background: transparent;
+      cursor: pointer;
+    }
+
+    .wx-btn:hover {
+      color: var(--text);
+      background: var(--surface-2);
+    }
+
+    .wx-btn[aria-pressed="true"] {
+      color: var(--gold-ink);
+      background: var(--gold);
     }
 
     .btn {
       display: inline-flex;
       align-items: center;
+      justify-content: center;
       gap: 6px;
-      padding: 8px 14px;
-      border-radius: 10px;
-      border: 1px solid var(--border);
-      background: var(--surface);
+      border-radius: 8px;
+      border: 1px solid var(--border-strong);
+      background: var(--surface-solid);
       color: var(--text);
+      padding: 8px 13px;
       font: inherit;
-      font-size: 0.875rem;
+      font-size: 0.84rem;
       font-weight: 600;
       cursor: pointer;
+      white-space: nowrap;
     }
 
     .btn:hover {
@@ -140,106 +233,269 @@
       text-decoration: none;
     }
 
-    .btn-primary {
-      background: var(--accent);
-      border-color: var(--accent);
-      color: var(--btn-text);
+    .btn-sm {
+      padding: 6px 10px;
+      font-size: 0.75rem;
+      font-family: var(--mono);
     }
 
-    .btn-primary:hover {
-      opacity: 0.92;
-      background: var(--accent);
+    .btn-gold {
+      background: var(--gold);
+      border-color: var(--gold);
+      color: var(--gold-ink);
     }
 
-    .badge {
+    .btn-gold:hover {
+      filter: brightness(0.95);
+      background: var(--gold);
+    }
+
+    .btn-cyan {
+      border-color: var(--neon-cyan);
+      color: var(--neon-cyan);
+      background: var(--cyan-soft);
+    }
+
+    .container {
+      position: relative;
+      z-index: 10;
+      max-width: 1180px;
+      margin: 0 auto;
+      padding: 26px 20px 64px;
+    }
+
+    .card {
+      background: var(--surface);
+      backdrop-filter: blur(8px);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+    }
+
+    .hero-top-strip {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+
+    .sponsor-line {
+      display: inline-flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      font-family: var(--mono);
+      font-size: 0.82rem;
+      color: var(--muted);
+    }
+
+    .sponsor-line strong {
+      color: var(--text);
+    }
+
+    .chip-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .chip {
       display: inline-flex;
       align-items: center;
-      gap: 5px;
-      padding: 3px 10px;
-      border-radius: 999px;
-      font-size: 0.78rem;
-      font-weight: 600;
-      letter-spacing: 0.01em;
-      white-space: nowrap;
-    }
-
-    .badge-accent {
-      background: var(--accent-soft);
-      color: var(--accent);
-      border: 1px solid rgba(0, 168, 150, 0.35);
-    }
-
-    .badge-warn {
-      background: var(--warn-soft);
-      color: var(--warn);
-      border: 1px solid rgba(245, 158, 11, 0.35);
-    }
-
-    .badge-neutral {
-      background: var(--neutral-soft);
+      gap: 6px;
+      padding: 5px 10px;
+      border-radius: 6px;
+      border: 1px solid var(--border-strong);
+      background: var(--surface-solid);
+      font-family: var(--mono);
+      font-size: 0.72rem;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
       color: var(--text);
+    }
+
+    .chip-gold {
+      border-color: rgba(250, 204, 21, 0.55);
+      color: var(--gold);
+      background: rgba(250, 204, 21, 0.09);
+    }
+
+    html[data-theme="light"] .chip-gold {
+      color: #854d0e;
+      background: rgba(234, 179, 8, 0.16);
+    }
+
+    .hero-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.35fr) minmax(300px, 0.9fr);
+      gap: 20px;
+      align-items: start;
+    }
+
+    @media (max-width: 880px) {
+      .hero-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .neon-title {
+      margin: 6px 0 22px;
+      font-family: var(--sans);
+      font-weight: 900;
+      font-size: clamp(3rem, 8.2vw, 5.8rem);
+      line-height: 0.92;
+      letter-spacing: -0.02em;
+      text-transform: uppercase;
+      user-select: none;
+    }
+
+    .neon-word {
+      display: block;
+      color: transparent;
+      -webkit-text-stroke: 2.5px var(--neon-pink);
+      text-shadow:
+        0 0 12px rgba(255, 46, 147, 0.55),
+        0 0 28px rgba(255, 46, 147, 0.28);
+    }
+
+    .neon-word.cyan {
+      -webkit-text-stroke: 2.5px var(--neon-cyan);
+      text-shadow:
+        0 0 12px rgba(34, 230, 255, 0.55),
+        0 0 28px rgba(34, 230, 255, 0.28);
+    }
+
+    html[data-theme="light"] .neon-word {
+      text-shadow: 0 0 12px rgba(214, 28, 114, 0.22);
+    }
+
+    html[data-theme="light"] .neon-word.cyan {
+      text-shadow: 0 0 12px rgba(2, 132, 199, 0.22);
+    }
+
+    .hero-panel {
+      padding: 22px;
+      border-top: 2px solid var(--border-strong);
+    }
+
+    .hero-panel h2 {
+      margin: 0;
+      font-size: clamp(1.2rem, 2vw, 1.5rem);
+      letter-spacing: -0.015em;
+    }
+
+    .hero-tagline {
+      margin: 6px 0 12px;
+      color: var(--gold);
+      font-weight: 600;
+      font-size: 0.92rem;
+    }
+
+    html[data-theme="light"] .hero-tagline {
+      color: #854d0e;
+    }
+
+    .hero-desc {
+      margin: 0 0 18px;
+      color: var(--muted);
+      font-size: 0.93rem;
+      max-width: 60ch;
+    }
+
+    .cta-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    .team-card {
+      padding: 20px;
+      display: grid;
+      gap: 14px;
+    }
+
+    .team-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .team-name {
+      margin: 0;
+      font-size: 1.3rem;
+      letter-spacing: -0.01em;
+    }
+
+    .member-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      padding: 12px;
+      border-radius: 10px;
       border: 1px solid var(--border);
+      background: var(--surface-solid);
+    }
+
+    .member-sub {
+      font-family: var(--mono);
+      font-size: 0.78rem;
+      color: var(--muted);
+    }
+
+    .mini-stats {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+    }
+
+    .mini-stat {
+      padding: 10px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--surface-solid);
+      text-align: center;
+    }
+
+    .mini-stat-val {
+      font-family: var(--mono);
+      font-size: 1.05rem;
+      font-weight: 700;
+    }
+
+    .mini-stat-lbl {
+      font-size: 0.7rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--muted);
+    }
+
+    .wx-hint {
+      margin: 0;
+      font-family: var(--mono);
+      font-size: 0.74rem;
+      color: var(--muted);
+      padding-top: 4px;
+      border-top: 1px solid var(--border);
     }
 
     .banner {
-      margin-top: 20px;
-      padding: 14px 16px;
-      border-radius: var(--radius);
-      border: 1px solid rgba(245, 158, 11, 0.45);
-      background: var(--warn-soft);
-      color: var(--text);
-      font-size: 0.9rem;
+      margin-top: 18px;
+      padding: 12px 15px;
+      border-radius: 10px;
+      border: 1px solid rgba(245, 158, 11, 0.5);
+      background: var(--amber-soft);
+      font-size: 0.86rem;
     }
 
     .hidden {
       display: none;
     }
 
-    .kpi-grid {
-      margin-top: 24px;
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
-      gap: 12px;
-    }
-
-    .kpi-card {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: var(--radius);
-      padding: 16px;
-    }
-
-    .kpi-label {
-      color: var(--muted);
-      font-size: 0.8rem;
-      text-transform: uppercase;
-      letter-spacing: 0.05em;
-    }
-
-    .kpi-value {
-      margin-top: 6px;
-      font-size: 1.65rem;
-      font-weight: 700;
-      font-variant-numeric: tabular-nums;
-      letter-spacing: -0.02em;
-    }
-
-    .kpi-value.accent {
-      color: var(--accent);
-    }
-
-    .kpi-value.warn {
-      color: var(--warn);
-    }
-
-    .kpi-sub {
-      margin-top: 4px;
-      font-size: 0.78rem;
-      color: var(--muted);
-    }
-
     .section {
-      margin-top: 28px;
+      margin-top: 30px;
     }
 
     .section-head {
@@ -251,67 +507,179 @@
       margin-bottom: 12px;
     }
 
-    h2 {
+    .section-title {
       margin: 0;
-      font-size: 1.15rem;
+      font-size: 1.18rem;
       letter-spacing: -0.01em;
     }
 
-    .meta-grid {
+    .kpi-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+      grid-template-columns: repeat(auto-fit, minmax(155px, 1fr));
       gap: 12px;
     }
 
-    .panel {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: var(--radius);
+    .kpi-card {
       padding: 16px;
     }
 
-    .meta-label {
+    .kpi-label {
+      font-family: var(--mono);
+      font-size: 0.72rem;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--muted);
+    }
+
+    .kpi-value {
+      margin-top: 6px;
+      font-size: 1.65rem;
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+      letter-spacing: -0.02em;
+    }
+
+    .kpi-sub {
+      margin-top: 4px;
       font-size: 0.78rem;
       color: var(--muted);
-      text-transform: uppercase;
-      letter-spacing: 0.04em;
     }
 
-    .meta-value {
-      margin-top: 6px;
+    .tone-cyan { color: var(--neon-cyan); }
+    .tone-emerald { color: var(--emerald); }
+    .tone-amber { color: var(--amber); }
+    .tone-pink { color: var(--neon-pink); }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 3px 9px;
+      border-radius: 6px;
       font-family: var(--mono);
-      font-size: 0.84rem;
-      word-break: break-word;
+      font-size: 0.72rem;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+      border: 1px solid var(--border);
+      background: var(--surface-solid);
+      white-space: nowrap;
     }
 
-    .meta-note {
-      margin-top: 6px;
-      font-size: 0.82rem;
+    .badge-emerald {
+      color: var(--emerald);
+      border-color: rgba(0, 224, 198, 0.4);
+      background: var(--emerald-soft);
+    }
+
+    .badge-amber {
+      color: var(--amber);
+      border-color: rgba(245, 158, 11, 0.45);
+      background: var(--amber-soft);
+    }
+
+    .badge-cyan {
+      color: var(--neon-cyan);
+      border-color: rgba(34, 230, 255, 0.4);
+      background: var(--cyan-soft);
+    }
+
+    .badge-pink {
+      color: var(--neon-pink);
+      border-color: rgba(255, 46, 147, 0.4);
+      background: var(--pink-soft);
+    }
+
+    .panel {
+      padding: 18px;
+    }
+
+    .cycle-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 12px;
+    }
+
+    .cycle-pill {
+      padding: 6px 11px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--surface-solid);
       color: var(--muted);
+      font-family: var(--mono);
+      font-size: 0.76rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .cycle-pill[aria-pressed="true"] {
+      color: var(--gold-ink);
+      background: var(--gold);
+      border-color: var(--gold);
+    }
+
+    .scrubber {
+      width: 100%;
+      accent-color: var(--neon-cyan);
+      margin: 6px 0 14px;
+      cursor: pointer;
+    }
+
+    .cycle-detail {
+      padding: 14px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--surface-solid);
+    }
+
+    .cycle-detail-head {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 6px;
+    }
+
+    .controls-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+    }
+
+    .search-input {
+      padding: 7px 12px;
+      border-radius: 8px;
+      border: 1px solid var(--border-strong);
+      background: var(--surface-solid);
+      color: var(--text);
+      font: inherit;
+      font-size: 0.85rem;
+      min-width: 220px;
     }
 
     .filters {
       display: flex;
       flex-wrap: wrap;
-      gap: 8px;
+      gap: 6px;
     }
 
     .filter-btn {
-      padding: 6px 12px;
-      border-radius: 999px;
+      padding: 6px 11px;
+      border-radius: 8px;
       border: 1px solid var(--border);
-      background: var(--surface);
-      color: var(--text);
-      font: inherit;
-      font-size: 0.83rem;
-      font-weight: 600;
+      background: var(--surface-solid);
+      color: var(--muted);
+      font-family: var(--mono);
+      font-size: 0.75rem;
+      font-weight: 700;
       cursor: pointer;
     }
 
     .filter-btn[aria-pressed="true"] {
-      background: var(--accent);
-      border-color: var(--accent);
-      color: var(--btn-text);
+      background: var(--neon-cyan);
+      border-color: var(--neon-cyan);
+      color: #05161c;
     }
 
     .items-list {
@@ -320,19 +688,22 @@
     }
 
     .item-card {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-left: 4px solid var(--border);
-      border-radius: var(--radius);
       padding: 16px;
+      border-left: 4px solid var(--border-strong);
+      transition: transform 0.16s ease, border-color 0.16s ease;
+    }
+
+    .item-card:hover {
+      transform: translateY(-2px);
+      border-color: var(--border-strong);
     }
 
     .item-card.fixed {
-      border-left-color: var(--accent);
+      border-left-color: var(--emerald);
     }
 
     .item-card.reverted {
-      border-left-color: var(--warn);
+      border-left-color: var(--amber);
     }
 
     .item-top {
@@ -347,7 +718,6 @@
       margin: 0;
       font-family: var(--mono);
       font-size: 0.94rem;
-      font-weight: 700;
       word-break: break-word;
     }
 
@@ -359,39 +729,41 @@
 
     .item-msg {
       margin: 10px 0;
-      font-size: 0.92rem;
+      font-size: 0.91rem;
     }
 
     .item-meta {
       display: flex;
       flex-wrap: wrap;
-      gap: 8px 16px;
-      font-size: 0.81rem;
+      align-items: center;
+      gap: 8px 14px;
+      font-size: 0.8rem;
       color: var(--muted);
     }
 
     .inline-code {
       font-family: var(--mono);
-      background: var(--surface-2);
       padding: 1px 6px;
-      border-radius: 6px;
+      border-radius: 5px;
+      background: var(--surface-2);
       color: var(--text);
-      font-size: 0.8rem;
+      font-size: 0.78rem;
     }
 
     details.reason-box {
       margin-top: 12px;
       border: 1px solid var(--border);
-      border-radius: 10px;
-      background: var(--bg);
+      border-radius: 8px;
+      background: var(--surface-solid);
       padding: 8px 12px;
     }
 
     details.reason-box summary {
       cursor: pointer;
-      font-size: 0.82rem;
-      font-weight: 600;
-      color: var(--warn);
+      font-family: var(--mono);
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: var(--amber);
     }
 
     .reason-pre {
@@ -399,16 +771,47 @@
       white-space: pre-wrap;
       word-break: break-word;
       font-family: var(--mono);
-      font-size: 0.78rem;
+      font-size: 0.76rem;
       color: var(--muted);
       max-height: 220px;
-      overflow-y: auto;
+      overflow: auto;
     }
 
     .two-col {
       display: grid;
       grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
-      gap: 12px;
+      gap: 14px;
+    }
+
+    .sim-steps {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin: 12px 0;
+    }
+
+    .sim-step {
+      padding: 6px 9px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: var(--surface-solid);
+      font-family: var(--mono);
+      font-size: 0.72rem;
+      color: var(--muted);
+    }
+
+    .sim-step.active {
+      border-color: var(--neon-cyan);
+      background: var(--cyan-soft);
+      color: var(--text);
+      font-weight: 700;
+    }
+
+    .sim-step.crash {
+      border-color: var(--neon-pink);
+      background: var(--pink-soft);
+      color: var(--neon-pink);
+      font-weight: 700;
     }
 
     .clean-list {
@@ -416,18 +819,18 @@
       padding-left: 18px;
       display: grid;
       gap: 8px;
-      font-size: 0.9rem;
+      font-size: 0.89rem;
     }
 
     .log-pre {
-      margin: 0;
+      margin: 10px 0 0;
       padding: 14px;
       border-radius: 10px;
-      background: var(--bg);
       border: 1px solid var(--border);
+      background: #05060b;
+      color: #d8e9ff;
       font-family: var(--mono);
-      font-size: 0.78rem;
-      color: var(--text);
+      font-size: 0.76rem;
       max-height: 320px;
       overflow: auto;
       white-space: pre-wrap;
@@ -435,144 +838,341 @@
     }
 
     .empty-state {
-      padding: 18px;
+      padding: 20px;
       text-align: center;
       color: var(--muted);
-      background: var(--surface);
-      border: 1px dashed var(--border);
-      border-radius: var(--radius);
-      font-size: 0.9rem;
     }
 
     footer {
-      margin-top: 36px;
+      margin-top: 40px;
       padding-top: 18px;
       border-top: 1px solid var(--border);
       display: flex;
       flex-wrap: wrap;
       justify-content: space-between;
       gap: 10px;
-      font-size: 0.84rem;
+      font-size: 0.82rem;
       color: var(--muted);
     }
   </style>
 </head>
 <body>
-  <div class="container">
-    <header class="topbar">
+  <canvas id="weather-canvas" aria-hidden="true"></canvas>
+
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a class="brand" href="#overview">
+        <span class="brand-mark" aria-hidden="true">&gt;_</span>
+        <span>NIGHTDAEMON</span>
+      </a>
+      <nav class="nav-links" aria-label="Dashboard sections">
+        <a href="#overview">Overview</a>
+        <a href="#timeline">Timeline</a>
+        <a href="#issues">Issues</a>
+        <a href="#recovery">Recovery</a>
+        <a href="#logs">Logs</a>
+      </nav>
+      <div class="top-controls">
+        <div class="weather-group" role="group" aria-label="Weather animation mode">
+          <button type="button" class="wx-btn" data-wx="rain" aria-pressed="false">Rain</button>
+          <button type="button" class="wx-btn" data-wx="snow" aria-pressed="false">Snow</button>
+          <button type="button" class="wx-btn" data-wx="both" aria-pressed="true">Storm</button>
+          <button type="button" class="wx-btn" data-wx="off" aria-pressed="false">Off</button>
+        </div>
+        <button id="sweep-snow" type="button" class="btn btn-sm">Sweep</button>
+        <button id="theme-toggle" type="button" class="btn btn-sm" aria-label="Switch color theme">Light</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container" id="overview">
+    <div class="hero-top-strip">
+      <div class="sponsor-line">
+        <strong>WeMakeDevs</strong>
+        <span>×</span>
+        <strong>Sonar</strong>
+        <span>×</span>
+        <strong>Future AGI</strong>
+      </div>
+      <div class="chip-row">
+        <span id="shift-status-chip" class="chip chip-gold">Loading run...</span>
+        <span id="countdown-chip" class="chip">Deadline: Dec 23, 11:59 PM IST</span>
+      </div>
+    </div>
+
+    <section class="hero-grid" aria-label="NightDaemon hero">
       <div>
-        <div class="brand-row">
-          <span class="brand-dot" aria-hidden="true"></span>
-          <h1>NightDaemon</h1>
-          <span id="shift-status-badge" class="badge badge-neutral">Loading shift...</span>
-        </div>
-        <p class="subtitle">
-          Autonomous overnight tech-debt crew built with Tirion CLI, Omega orchestration, and SonarQube Cloud for
-          <a href="https://github.com/ammarcraft/Clinic-Os" target="_blank" rel="noopener noreferrer">ammarcraft/Clinic-Os</a>.
-          Every figure below is loaded live from <span class="inline-code">runs/</span>.
-        </p>
-      </div>
-      <div class="actions">
-        <a class="btn btn-primary" href="./runs/morning-report.html">Raw HTML Report</a>
-        <a class="btn" href="https://github.com/ammarcraft/night-daemon" target="_blank" rel="noopener noreferrer">GitHub Repo</a>
-        <button id="theme-toggle" type="button" class="btn" aria-label="Switch color theme">Light mode</button>
-      </div>
-    </header>
-
-    <div id="load-error" class="banner hidden" role="alert"></div>
-
-    <main>
-      <section class="section" aria-label="Shift metrics">
-        <div id="kpi-grid" class="kpi-grid"></div>
-      </section>
-
-      <section class="section" aria-label="Shift metadata and Quality Gate">
-        <div class="meta-grid">
-          <div class="panel">
-            <div class="meta-label">SonarQube Quality Gate (night-daemon)</div>
-            <div class="meta-value"><span class="badge badge-accent">Passed</span></div>
-            <p class="meta-note">Snapshot from Dec 23, 2026, 9:06 AM IST · 912 LOC · Security A (0) · Reliability A (1) · Maintainability A (0) · Hotspots 100%</p>
-            <p class="meta-note">
-              <a href="https://sonarcloud.io/project/overview?id=ammarcraft_night-daemon" target="_blank" rel="noopener noreferrer">Open SonarQube Cloud</a>
-            </p>
-          </div>
-          <div class="panel">
-            <div class="meta-label">Isolated Target Branch</div>
-            <div id="meta-branch" class="meta-value">—</div>
-            <p class="meta-note">Local branch only in <span class="inline-code">/workspaces/target-repo</span>. NightDaemon never runs <span class="inline-code">git push</span> and keeps <span class="inline-code">main</span> untouched.</p>
-          </div>
-          <div class="panel">
-            <div class="meta-label">Omega Orchestration Trace</div>
-            <div id="meta-omega-plan" class="meta-value">—</div>
-            <div id="meta-omega-trace" class="meta-note">—</div>
-            <div id="meta-omega-status" class="meta-note">—</div>
-          </div>
-          <div class="panel">
-            <div class="meta-label">Shift Window</div>
-            <div id="meta-window-ist" class="meta-value">—</div>
-            <div id="meta-window-utc" class="meta-note">—</div>
+        <h1 class="neon-title">
+          <span class="neon-word">NIGHT</span>
+          <span class="neon-word cyan">DAEMON</span>
+        </h1>
+        <div class="card hero-panel snow-surface">
+          <h2>Build AI agents that work while you sleep</h2>
+          <p class="hero-tagline">Autonomous overnight tech-debt crew · Clinic-Os (Next.js + TypeScript)</p>
+          <p class="hero-desc">
+            Scans <span class="inline-code">ammarcraft/Clinic-Os</span> with SonarQube Cloud, applies minimal patches on an isolated
+            <span class="inline-code">night-shift/*</span> branch via Tirion CLI, orchestrates every cycle on Omega, checkpoints state for
+            pull-the-plug recovery, and generates an honest morning handover without auto-pushing to <span class="inline-code">main</span>.
+          </p>
+          <div class="cta-row">
+            <a class="btn btn-gold" href="./runs/morning-report.html">Raw HTML Report</a>
+            <a class="btn btn-cyan" href="https://github.com/ammarcraft/night-daemon" target="_blank" rel="noopener noreferrer">GitHub Repo</a>
+            <button id="copy-url-btn" type="button" class="btn">Copy Page Link</button>
           </div>
         </div>
-      </section>
+      </div>
 
-      <section class="section" aria-labelledby="items-heading">
-        <div class="section-head">
-          <h2 id="items-heading">Queued SonarQube Issues &amp; Outcomes</h2>
+      <aside class="card team-card snow-surface" aria-label="Shift control card">
+        <div class="team-top">
+          <span class="badge badge-emerald">QG: PASSED</span>
+          <span id="hero-branch-badge" class="badge badge-cyan">night-shift/2026-12-22</span>
+        </div>
+        <div>
+          <h2 class="team-name">NightDaemon</h2>
+          <div class="member-sub">Solo autonomous crew · Dec 22–23, 2026</div>
+        </div>
+        <div class="member-row">
+          <div>
+            <div><strong>Ammar Mulla</strong></div>
+            <div class="member-sub">@ammarcraft</div>
+          </div>
+          <span class="chip chip-gold">LEADER</span>
+        </div>
+        <div class="mini-stats" id="hero-mini-stats"></div>
+        <a class="btn btn-gold" href="https://sonarcloud.io/project/overview?id=ammarcraft_night-daemon" target="_blank" rel="noopener noreferrer">Open SonarQube Cloud</a>
+        <a class="btn" href="#logs">Inspect Night Shift Log</a>
+        <p class="wx-hint">Move cursor over cards to sweep snow off rims and deflect rain. Click background for a ripple burst.</p>
+      </aside>
+    </section>
+
+    <div id="source-banner" class="banner hidden" role="status"></div>
+
+    <section class="section" aria-label="Overnight KPI metrics">
+      <div id="kpi-grid" class="kpi-grid"></div>
+    </section>
+
+    <section class="section" id="timeline" aria-labelledby="timeline-heading">
+      <div class="section-head">
+        <h2 class="section-title" id="timeline-heading">Interactive Shift Timeline (Cycles 1–8)</h2>
+        <button id="cycle-play-btn" type="button" class="btn btn-sm btn-gold">Play Replay</button>
+      </div>
+      <div class="card panel snow-surface">
+        <div id="cycle-pills" class="cycle-pills" role="group" aria-label="Select cycle"></div>
+        <input id="cycle-scrubber" class="scrubber" type="range" min="0" max="7" value="7" aria-label="Scrub shift cycles">
+        <div id="cycle-detail" class="cycle-detail"></div>
+      </div>
+    </section>
+
+    <section class="section" id="issues" aria-labelledby="issues-heading">
+      <div class="section-head">
+        <h2 class="section-title" id="issues-heading">SonarQube Issues Explorer</h2>
+        <div class="controls-bar">
+          <input id="issue-search" class="search-input" type="search" placeholder="Search file, rule, hash, error..." aria-label="Search SonarQube issues">
           <div id="filter-bar" class="filters" role="group" aria-label="Filter items by outcome"></div>
         </div>
-        <div id="items-list" class="items-list"></div>
-      </section>
+      </div>
+      <div id="items-list" class="items-list"></div>
+    </section>
 
-      <section class="section two-col" aria-label="Recovery and honest notes">
-        <div class="panel">
-          <h2>Crash-Recovery Timeline</h2>
-          <div id="recovery-list" style="margin-top: 12px;"></div>
+    <section class="section two-col" id="recovery" aria-label="Crash recovery and honest notes">
+      <div class="card panel snow-surface">
+        <div class="section-head" style="margin-bottom: 6px;">
+          <h2 class="section-title">Pull-the-Plug Crash Recovery</h2>
+          <button id="sim-replay-btn" type="button" class="btn btn-sm btn-cyan">Replay Recovery</button>
         </div>
-        <div class="panel">
-          <h2>Honest Engineering Findings</h2>
-          <ul class="clean-list" style="margin-top: 12px;">
-            <li><strong>Direct commits under auto permissions:</strong> Tirion ran <span class="inline-code">git add</span> / <span class="inline-code">git commit</span> despite the prompt instruction. Checking <span class="inline-code">git diff --quiet</span> alone missed those commits, so <span class="inline-code">BeforeAfterSlider.tsx:39</span> was logged as <span class="inline-code">REVERTED</span> (<span class="inline-code">No git diff produced</span>).</li>
-            <li><strong>Verification split:</strong> <span class="inline-code">c7eb35d</span> verified via <span class="inline-code">git diff --check</span>, while <span class="inline-code">ed9839e</span> and <span class="inline-code">6154ed5</span> recorded <span class="inline-code">tsc --noEmit</span>.</li>
-            <li><strong>Timeouts preserved honestly:</strong> Lines 69 and 85 of <span class="inline-code">app/admin/appointments/page.tsx</span> hit the 180s Tirion timeout (line 69 also saw high-demand provider retries) and were marked <span class="inline-code">REVERTED</span>.</li>
-            <li><strong>v2 roadmap:</strong> Compare <span class="inline-code">git rev-parse HEAD</span> before/after Tirion runs, restrict shell commits, and persist cross-shift memory with <span class="inline-code">FileMemoryStore</span>.</li>
-          </ul>
-        </div>
-      </section>
+        <p id="recovery-summary" class="member-sub" style="margin: 0;"></p>
+        <div id="sim-steps" class="sim-steps" aria-live="polite"></div>
+        <div id="sim-caption" class="cycle-detail" style="font-size: 0.85rem;"></div>
+      </div>
 
-      <section class="section" aria-labelledby="omega-heading">
-        <div class="panel">
-          <div class="section-head">
-            <h2 id="omega-heading">Omega Orchestration Plan Details</h2>
-            <span id="omega-cycle-badge" class="badge badge-neutral">runs/omega-plan.json</span>
+      <div class="card panel snow-surface">
+        <h2 class="section-title" style="margin-bottom: 10px;">Honest Engineering Findings</h2>
+        <ul class="clean-list">
+          <li><strong>Tirion direct commits:</strong> Under <span class="inline-code">--access auto</span>, Tirion ran <span class="inline-code">git add</span> / <span class="inline-code">git commit</span> despite prompt rules. Because <span class="inline-code">patch.js</span> checked only <span class="inline-code">git diff --quiet</span>, <span class="inline-code">BeforeAfterSlider.tsx:39</span> was logged as <span class="inline-code">REVERTED</span>.</li>
+          <li><strong>Verification split:</strong> <span class="inline-code">c7eb35d</span> passed via <span class="inline-code">git diff --check</span>, while <span class="inline-code">ed9839e</span> and <span class="inline-code">6154ed5</span> recorded <span class="inline-code">tsc --noEmit</span>.</li>
+          <li><strong>Timeouts logged honestly:</strong> Lines 69 and 85 of <span class="inline-code">appointments/page.tsx</span> hit the 180s Tirion timeout (line 69 also saw provider retries) and were reverted.</li>
+          <li><strong>SonarQube gate snapshot:</strong> <span class="inline-code">night-daemon</span> passed on Dec 23, 2026, 9:06 AM IST (912 LOC · Security A (0) · Reliability A (1) · Maintainability A (0) · Hotspots 100%).</li>
+          <li><strong>v2 plan:</strong> Compare <span class="inline-code">git rev-parse HEAD</span> before/after Tirion runs, restrict shell commits, and add <span class="inline-code">FileMemoryStore</span>.</li>
+        </ul>
+      </div>
+    </section>
+
+    <section class="section" aria-labelledby="omega-heading">
+      <div class="card panel snow-surface">
+        <div class="section-head">
+          <h2 class="section-title" id="omega-heading">Omega Orchestration Plan</h2>
+          <span id="omega-badge" class="badge badge-cyan">runs/omega-plan.json</span>
+        </div>
+        <div id="omega-body" class="member-sub">Loading Omega plan...</div>
+      </div>
+    </section>
+
+    <section class="section" id="logs" aria-labelledby="log-heading">
+      <div class="card panel snow-surface">
+        <div class="section-head">
+          <h2 class="section-title" id="log-heading">Shift Log Viewer (<span class="inline-code">runs/night-shift.log</span>)</h2>
+          <div class="controls-bar">
+            <input id="log-search" class="search-input" type="search" placeholder="Filter log lines..." aria-label="Filter log lines">
+            <button id="log-toggle" type="button" class="btn btn-sm" aria-pressed="false">Show Heartbeats</button>
+            <button id="log-copy" type="button" class="btn btn-sm">Copy Log</button>
           </div>
-          <div id="omega-details" class="meta-note">Loading Omega plan...</div>
         </div>
-      </section>
-
-      <section class="section" aria-labelledby="log-heading">
-        <div class="panel">
-          <div class="section-head">
-            <h2 id="log-heading">Shift Log (<span class="inline-code">runs/night-shift.log</span>)</h2>
-            <button id="log-toggle" type="button" class="btn" aria-pressed="false">Show heartbeats</button>
-          </div>
-          <pre id="log-output" class="log-pre">Loading log output...</pre>
-        </div>
-      </section>
-    </main>
+        <pre id="log-output" class="log-pre">Loading log output...</pre>
+      </div>
+    </section>
 
     <footer>
       <span>NightDaemon · WeMakeDevs × Sonar × Future AGI · MIT License</span>
-      <span>Data sources: <a href="./runs/morning-report.json">morning-report.json</a> · <a href="./runs/omega-plan.json">omega-plan.json</a> · <a href="./runs/night-shift.log">night-shift.log</a></span>
+      <span>Artifacts: <a href="./runs/morning-report.json">morning-report.json</a> · <a href="./runs/omega-plan.json">omega-plan.json</a> · <a href="./runs/night-shift.log">night-shift.log</a></span>
     </footer>
-  </div>
+  </main>
 
   <script>
-    const state = {
+    const DEADLINE_MS = Date.parse("2026-12-23T18:29:00Z");
+
+    const FALLBACK_REPORT = {
+      generatedAt: "2026-12-22T23:36:27.974Z",
+      shiftStartedAt: "2026-12-22T17:01:33.758Z",
+      duration: "6h 34m 54s",
+      cyclesCompleted: 8,
+      approvalBranch: "night-shift/2026-12-22",
+      omega: {
+        planId: "night-daemon-cycle-8-1797982586992",
+        runId: "trace_night-daemon-cycle-8-1797982586992",
+        receiptStatus: "cycle_completed"
+      },
+      crashRecoveries: [
+        {
+          timestamp: "2026-12-22T17:18:09.314Z",
+          itemId: "AaKeqWn2dff_oJVnu4GW",
+          resumedPhase: "PATCHING"
+        }
+      ],
+      counts: { total: 6, fixed: 3, reverted: 3, skipped: 0, pending: 0 },
+      fixed: [
+        {
+          id: "AaKeqWmgdff_oJVnu4GU",
+          file: "components/sections/Footer.tsx",
+          line: 32,
+          rule: "typescript:S8786",
+          severity: "MAJOR",
+          type: "CODE_SMELL",
+          message: "Simplify this regular expression to reduce its runtime, as it has super-linear performance due to backtracking.",
+          status: "COMMITTED",
+          attempts: 1,
+          updatedAt: "2026-12-22T17:02:01.199Z",
+          commitHash: "c7eb35d",
+          verificationMethod: "git diff --check (install target node_modules for tsc)",
+          failureReason: null
+        },
+        {
+          id: "AaKeqWn2dff_oJVnu4GX",
+          file: "app/admin/appointments/page.tsx",
+          line: 76,
+          rule: "typescript:S9383",
+          severity: "MAJOR",
+          type: "BUG",
+          message: "Promises must be awaited, end with a call to .catch, end with a call to .then with a rejection handler or be explicitly marked as ignored with the void operator.",
+          status: "COMMITTED",
+          attempts: 2,
+          updatedAt: "2026-12-22T18:24:46.211Z",
+          commitHash: "ed9839e",
+          verificationMethod: "tsc --noEmit",
+          failureReason: null
+        },
+        {
+          id: "AaKeqWn2dff_oJVnu4GZ",
+          file: "app/admin/appointments/page.tsx",
+          line: 156,
+          rule: "typescript:S9383",
+          severity: "MAJOR",
+          type: "BUG",
+          message: "Promises must be awaited, end with a call to .catch, end with a call to .then with a rejection handler or be explicitly marked as ignored with the void operator.",
+          status: "COMMITTED",
+          attempts: 1,
+          updatedAt: "2026-12-22T20:31:43.388Z",
+          commitHash: "6154ed5",
+          verificationMethod: "tsc --noEmit",
+          failureReason: null
+        }
+      ],
+      reverted: [
+        {
+          id: "AaKeqWn2dff_oJVnu4GW",
+          file: "app/admin/appointments/page.tsx",
+          line: 69,
+          rule: "typescript:S9383",
+          severity: "MAJOR",
+          type: "BUG",
+          message: "Promises must be awaited, end with a call to .catch, end with a call to .then with a rejection handler or be explicitly marked as ignored with the void operator.",
+          status: "REVERTED",
+          attempts: 2,
+          updatedAt: "2026-12-22T17:21:13.272Z",
+          failureReason: "Provider retry under high demand and 180s timeout (SIGTERM) during Tirion run."
+        },
+        {
+          id: "AaKeqWn2dff_oJVnu4GY",
+          file: "app/admin/appointments/page.tsx",
+          line: 85,
+          rule: "typescript:S9383",
+          severity: "MAJOR",
+          type: "BUG",
+          message: "Promises must be awaited, end with a call to .catch, end with a call to .then with a rejection handler or be explicitly marked as ignored with the void operator.",
+          status: "REVERTED",
+          attempts: 2,
+          updatedAt: "2026-12-22T19:30:53.673Z",
+          failureReason: "Cancelled after 3m 00s timeout with no tool calls (SIGTERM)."
+        },
+        {
+          id: "AaKeqWnvdff_oJVnu4GV",
+          file: "components/ui/BeforeAfterSlider.tsx",
+          line: 39,
+          rule: "typescript:S6848",
+          severity: "MAJOR",
+          type: "CODE_SMELL",
+          message: "Avoid non-native interactive elements. Add an appropriate role and keyboard/pointer support if native HTML is not possible.",
+          status: "REVERTED",
+          attempts: 2,
+          updatedAt: "2026-12-22T21:36:25.998Z",
+          failureReason: "No git diff produced in components/ui/BeforeAfterSlider.tsx"
+        }
+      ],
+      skipped: [],
+      pending: []
+    };
+
+    const CYCLE_TIMELINE = [
+      { cycle: 1, ist: "Dec 22, 10:31 PM IST", badge: "COMMITTED", tone: "badge-emerald", title: "Dry Run (--once) · Footer.tsx:32", detail: "SonarQube returned 6 SAFE items for ammarcraft_Clinic-Os. Fixed typescript:S8786 and committed locally as c7eb35d via git diff --check." },
+      { cycle: 2, ist: "Dec 22, 10:48 PM IST", badge: "RECOVERED → REVERTED", tone: "badge-amber", title: "Pull-the-Plug Test · appointments/page.tsx:69", detail: "Killed mid-PATCHING with Ctrl+C and restarted. Resumed AaKeqWn2dff_oJVnu4GW at attempt 2/2, then safely reverted after provider retries and timeout." },
+      { cycle: 3, ist: "Dec 22, 11:54 PM IST", badge: "COMMITTED", tone: "badge-emerald", title: "tsc Verified Fix · appointments/page.tsx:76", detail: "Resolved typescript:S9383 on attempt 2 and committed locally as ed9839e (verified with tsc --noEmit)." },
+      { cycle: 4, ist: "Dec 23, 01:00 AM IST", badge: "REVERTED", tone: "badge-amber", title: "Timeout Guard · appointments/page.tsx:85", detail: "Hit the 180s Tirion timeout twice without completing edits; marked REVERTED without corrupting the branch." },
+      { cycle: 5, ist: "Dec 23, 02:01 AM IST", badge: "COMMITTED", tone: "badge-emerald", title: "tsc Verified Fix · appointments/page.tsx:156", detail: "Resolved typescript:S9383 on attempt 1 and committed locally as 6154ed5 (verified with tsc --noEmit)." },
+      { cycle: 6, ist: "Dec 23, 03:06 AM IST", badge: "REVERTED", tone: "badge-amber", title: "Direct Commit Quirk · BeforeAfterSlider.tsx:39", detail: "Tirion committed directly under --access auto, leaving no uncommitted working-tree diff for git diff --quiet; logged honestly as REVERTED." },
+      { cycle: 7, ist: "Dec 23, 04:06 AM IST", badge: "IDLE SCAN", tone: "badge-cyan", title: "Deduplicated Re-scan", detail: "SonarQube returned the same 6 issue IDs; deduplication added 0 new pending items and regenerated the brief." },
+      { cycle: 8, ist: "Dec 23, 05:06 → 05:48 AM IST", badge: "CLEAN EXIT", tone: "badge-emerald", title: "Final Shift Loop & Clean Shutdown", detail: "Omega plan night-daemon-cycle-8-1797982586992 finished cleanly (report duration 6h 34m 54s; wall time ~7h 16m)." }
+    ];
+
+    const SIM_STAGES = [
+      { label: "1. PENDING", text: "AaKeqWn2dff_oJVnu4GW queued safely after Cycle 1 committed c7eb35d." },
+      { label: "2. PATCHING", text: "Phase checkpointed atomically to runs/state.json before invoking Tirion." },
+      { label: "3. CTRL+C KILL", text: "Process killed mid-task during live test. State file remains intact with status=PATCHING.", crash: true },
+      { label: "4. RESTART", text: "npm start reloads runs/state.json, skips committed c7eb35d, and spots in-flight item." },
+      { label: "5. RESUMED [2/2]", text: "Logged Recovery: Resuming AaKeqWn2dff_oJVnu4GW from PATCHING (10:48 PM IST)." },
+      { label: "6. REVERTED", text: "After transient Tirion retries and timeout, item reverted safely and shift continued." }
+    ];
+
+    const appState = {
       report: null,
       items: [],
       filter: "all",
+      issueQuery: "",
       logData: null,
-      showHeartbeats: false
+      logQuery: "",
+      showHeartbeats: false,
+      activeCycle: 7,
+      cycleTimer: null,
+      simStage: 4,
+      simTimer: null
     };
 
     function el(tag, className, text) {
@@ -585,34 +1185,13 @@
     function applyTheme(theme) {
       const next = theme === "light" ? "light" : "dark";
       document.documentElement.setAttribute("data-theme", next);
-      const toggle = document.getElementById("theme-toggle");
-      if (toggle) {
-        toggle.textContent = next === "dark" ? "Light mode" : "Dark mode";
-        toggle.setAttribute("aria-label", next === "dark" ? "Switch to light mode" : "Switch to dark mode");
-      }
+      const btn = document.getElementById("theme-toggle");
+      if (btn) btn.textContent = next === "dark" ? "Light" : "Dark";
       try {
         localStorage.setItem("nd-theme", next);
       } catch {
-        // Ignore storage errors in restricted browsing contexts.
+        // Ignore storage errors.
       }
-    }
-
-    function loadInitialTheme() {
-      let saved = "dark";
-      try {
-        const stored = localStorage.getItem("nd-theme");
-        if (stored === "light" || stored === "dark") saved = stored;
-      } catch {
-        saved = "dark";
-      }
-      applyTheme(saved);
-    }
-
-    function formatUtc(iso) {
-      if (!iso) return "—";
-      const d = new Date(iso);
-      if (Number.isNaN(d.getTime())) return String(iso);
-      return d.toISOString().slice(0, 19).replace("T", " ") + " UTC";
     }
 
     function formatIst(iso) {
@@ -631,109 +1210,202 @@
 
     function formatWallDuration(ms) {
       if (!Number.isFinite(ms) || ms <= 0) return null;
-      const totalSec = Math.floor(ms / 1000);
-      const h = Math.floor(totalSec / 3600);
-      const m = Math.floor((totalSec % 3600) / 60);
-      const s = totalSec % 60;
+      const total = Math.floor(ms / 1000);
+      const h = Math.floor(total / 3600);
+      const m = Math.floor((total % 3600) / 60);
+      const s = total % 60;
       return `${h}h ${m}m ${s}s`;
     }
 
+    function updateCountdown() {
+      const chip = document.getElementById("countdown-chip");
+      if (!chip) return;
+      const diff = DEADLINE_MS - Date.now();
+      if (diff <= 0) {
+        chip.textContent = "DEADLINE PASSED · DEC 23, 2026";
+        return;
+      }
+      const h = Math.floor(diff / 3600000);
+      const m = Math.floor((diff % 3600000) / 60000);
+      const s = Math.floor((diff % 60000) / 1000);
+      chip.textContent = `ENDS IN ${h}H ${String(m).padStart(2, "0")}M ${String(s).padStart(2, "0")}S`;
+    }
+
+    function copyText(text, btn, idleLabel) {
+      if (!navigator.clipboard) return;
+      navigator.clipboard.writeText(text).then(() => {
+        btn.textContent = "Copied!";
+        setTimeout(() => { btn.textContent = idleLabel; }, 1400);
+      }).catch(() => {});
+    }
+
     function parseLog(raw) {
-      const lines = raw.split(/\r?\n/).filter((line) => line.trim().length > 0);
-      const tsPattern = /^\[(\d{4}-\d{2}-\d{2}T[\d:.]+Z)\]/;
+      const lines = raw.split(/\r?\n/).filter((l) => l.trim().length > 0);
+      const re = /^\[(\d{4}-\d{2}-\d{2}T[\d:.]+Z)\]/;
       let firstTs = null;
       let lastTs = null;
-
       for (const line of lines) {
-        const match = tsPattern.exec(line);
-        if (match) {
-          if (!firstTs) firstTs = match[1];
-          lastTs = match[1];
+        const m = re.exec(line);
+        if (m) {
+          if (!firstTs) firstTs = m[1];
+          lastTs = m[1];
         }
       }
-
-      const wallMs = firstTs && lastTs ? Date.parse(lastTs) - Date.parse(firstTs) : 0;
-      const cleanExit = lines.some((line) => line.includes("NightDaemon shift duration completed cleanly."));
-      const events = lines.filter((line) => !line.includes("HEARTBEAT"));
-      return { lines, events, firstTs, lastTs, wallMs, cleanExit };
+      return {
+        lines,
+        events: lines.filter((l) => !l.includes("HEARTBEAT")),
+        firstTs,
+        lastTs,
+        wallMs: firstTs && lastTs ? Date.parse(lastTs) - Date.parse(firstTs) : 0,
+        cleanExit: lines.some((l) => l.includes("NightDaemon shift duration completed cleanly."))
+      };
     }
 
     function normalizeItems(report) {
-      const buckets = [
-        ["fixed", report.fixed],
-        ["reverted", report.reverted],
-        ["skipped", report.skipped],
-        ["pending", report.pending]
-      ];
-      const list = [];
-      for (const [bucket, entries] of buckets) {
-        if (!Array.isArray(entries)) continue;
-        for (const item of entries) {
-          list.push({ ...item, _bucket: bucket });
-        }
+      const out = [];
+      for (const [bucket, arr] of [["fixed", report.fixed], ["reverted", report.reverted], ["skipped", report.skipped], ["pending", report.pending]]) {
+        if (!Array.isArray(arr)) continue;
+        for (const entry of arr) out.push({ ...entry, _bucket: bucket });
       }
-      return list;
+      return out;
     }
 
-    function addKpiCard(container, label, value, sub, toneClass) {
-      const card = el("div", "kpi-card");
-      card.append(el("div", "kpi-label", label));
-      card.append(el("div", toneClass ? `kpi-value ${toneClass}` : "kpi-value", value));
-      if (sub) card.append(el("div", "kpi-sub", sub));
-      container.append(card);
-    }
-
-    function renderOverview(report, logData) {
-      const badge = document.getElementById("shift-status-badge");
-      if (logData?.cleanExit) {
-        badge.className = "badge badge-accent";
-        badge.textContent = "Completed Cleanly";
-      } else {
-        badge.className = "badge badge-neutral";
-        badge.textContent = "Report Loaded";
-      }
-
+    function renderHeroStats(report, logData) {
       const counts = report.counts || {};
-      const recoveries = Array.isArray(report.crashRecoveries) ? report.crashRecoveries.length : 0;
-      const wallLabel = formatWallDuration(logData?.wallMs) || report.duration || "—";
+      const recCount = Array.isArray(report.crashRecoveries) ? report.crashRecoveries.length : 0;
+      const wallLabel = formatWallDuration(logData?.wallMs) || "~7h 16m";
+      const box = document.getElementById("hero-mini-stats");
+      box.replaceChildren();
+      const rows = [
+        [String(counts.fixed ?? 0), "Fixed", "tone-emerald"],
+        [String(counts.reverted ?? 0), "Reverted", "tone-amber"],
+        [String(recCount), "Recoveries", "tone-cyan"]
+      ];
+      for (const [val, lbl, tone] of rows) {
+        const cell = el("div", "mini-stat");
+        cell.append(el("div", `mini-stat-val ${tone}`, val));
+        cell.append(el("div", "mini-stat-lbl", lbl));
+        box.append(cell);
+      }
 
-      const kpiGrid = document.getElementById("kpi-grid");
-      kpiGrid.replaceChildren();
-      addKpiCard(kpiGrid, "Wall Runtime", wallLabel, report.duration ? `Cycle 8 report: ${report.duration}` : "", "accent");
-      addKpiCard(kpiGrid, "Cycles", report.cyclesCompleted ?? "—", "Autonomous shift loops");
-      addKpiCard(kpiGrid, "Fixed", counts.fixed ?? 0, "Committed locally", "accent");
-      addKpiCard(kpiGrid, "Reverted", counts.reverted ?? 0, "Safe revert / timeout", "warn");
-      addKpiCard(kpiGrid, "Skipped", counts.skipped ?? 0, "Flagged RISKY");
-      addKpiCard(kpiGrid, "Recoveries", recoveries, "Pull-the-plug resumed", "accent");
+      document.getElementById("hero-branch-badge").textContent = report.approvalBranch || "night-shift/2026-12-22";
+      const chip = document.getElementById("shift-status-chip");
+      chip.textContent = logData?.cleanExit ? `COMPLETED CLEANLY · ${wallLabel}` : `REPORT DURATION · ${report.duration || wallLabel}`;
+    }
 
-      document.getElementById("meta-branch").textContent = report.approvalBranch || "—";
-      document.getElementById("meta-omega-plan").textContent = report.omega?.planId || "—";
-      document.getElementById("meta-omega-trace").textContent = report.omega?.runId ? `Trace: ${report.omega.runId}` : "Trace unavailable";
-      document.getElementById("meta-omega-status").textContent = report.omega?.receiptStatus ? `Status: ${report.omega.receiptStatus}` : "";
+    function animateCount(node, target) {
+      const prefersReduced = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      if (prefersReduced || !Number.isFinite(target)) {
+        node.textContent = String(target);
+        return;
+      }
+      const start = performance.now();
+      const step = (now) => {
+        const p = Math.min(1, (now - start) / 650);
+        const eased = 1 - Math.pow(1 - p, 3);
+        node.textContent = String(Math.round(target * eased));
+        if (p < 1) requestAnimationFrame(step);
+      };
+      requestAnimationFrame(step);
+    }
 
-      const endIso = logData?.lastTs || report.generatedAt;
-      document.getElementById("meta-window-ist").textContent = `${formatIst(report.shiftStartedAt)} → ${formatIst(endIso)}`;
-      document.getElementById("meta-window-utc").textContent = `${formatUtc(report.shiftStartedAt)} → ${formatUtc(endIso)}`;
+    function renderKpis(report, logData) {
+      const grid = document.getElementById("kpi-grid");
+      grid.replaceChildren();
+      const counts = report.counts || {};
+      const rec = Array.isArray(report.crashRecoveries) ? report.crashRecoveries.length : 0;
+      const wallLabel = formatWallDuration(logData?.wallMs) || "7h 16m 35s";
+      const specs = [
+        ["Wall Runtime", wallLabel, `Cycle 8 report: ${report.duration || "—"}`, "tone-cyan", false],
+        ["Cycles", report.cyclesCompleted ?? 8, "Autonomous loops", "", true],
+        ["Fixed", counts.fixed ?? 0, "Committed locally", "tone-emerald", true],
+        ["Reverted", counts.reverted ?? 0, "Timeout / quirk", "tone-amber", true],
+        ["Skipped", counts.skipped ?? 0, "Flagged RISKY", "", true],
+        ["Recoveries", rec, "Ctrl+C resumed", "tone-pink", true]
+      ];
+      for (const [label, val, sub, tone, numeric] of specs) {
+        const card = el("div", "card kpi-card snow-surface");
+        card.append(el("div", "kpi-label", label));
+        const valEl = el("div", `kpi-value ${tone}`.trim(), numeric ? "0" : String(val));
+        if (numeric) animateCount(valEl, Number(val));
+        card.append(valEl);
+        card.append(el("div", "kpi-sub", sub));
+        grid.append(card);
+      }
+    }
+
+    function renderCycleTimeline() {
+      const pills = document.getElementById("cycle-pills");
+      pills.replaceChildren();
+      CYCLE_TIMELINE.forEach((entry, idx) => {
+        const btn = el("button", "cycle-pill", `C${entry.cycle}`);
+        btn.type = "button";
+        btn.setAttribute("aria-pressed", String(idx === appState.activeCycle));
+        btn.addEventListener("click", () => {
+          stopCycleReplay();
+          appState.activeCycle = idx;
+          renderCycleTimeline();
+        });
+        pills.append(btn);
+      });
+      document.getElementById("cycle-scrubber").value = String(appState.activeCycle);
+      const active = CYCLE_TIMELINE[appState.activeCycle];
+      const box = document.getElementById("cycle-detail");
+      box.replaceChildren();
+      const head = el("div", "cycle-detail-head");
+      head.append(el("strong", "", `Cycle ${active.cycle}: ${active.title}`));
+      const right = el("div", "badge-group");
+      right.append(el("span", "badge", active.ist));
+      right.append(el("span", `badge ${active.tone}`, active.badge));
+      head.append(right);
+      box.append(head);
+      box.append(el("p", "", active.detail));
+    }
+
+    function stopCycleReplay() {
+      if (appState.cycleTimer) {
+        clearInterval(appState.cycleTimer);
+        appState.cycleTimer = null;
+      }
+      const btn = document.getElementById("cycle-play-btn");
+      if (btn) btn.textContent = "Play Replay";
+    }
+
+    function toggleCycleReplay() {
+      if (appState.cycleTimer) {
+        stopCycleReplay();
+        return;
+      }
+      appState.activeCycle = 0;
+      renderCycleTimeline();
+      document.getElementById("cycle-play-btn").textContent = "Pause";
+      appState.cycleTimer = setInterval(() => {
+        if (appState.activeCycle >= CYCLE_TIMELINE.length - 1) {
+          stopCycleReplay();
+          return;
+        }
+        appState.activeCycle += 1;
+        renderCycleTimeline();
+      }, 1700);
     }
 
     function renderFilters() {
       const bar = document.getElementById("filter-bar");
       bar.replaceChildren();
-      const counts = state.report?.counts || {};
+      const counts = appState.report?.counts || {};
       const defs = [
-        ["all", `All (${state.items.length})`],
+        ["all", `All (${appState.items.length})`],
         ["fixed", `Fixed (${counts.fixed ?? 0})`],
         ["reverted", `Reverted (${counts.reverted ?? 0})`],
         ["skipped", `Skipped (${counts.skipped ?? 0})`],
         ["pending", `Pending (${counts.pending ?? 0})`]
       ];
-
       for (const [key, label] of defs) {
         const btn = el("button", "filter-btn", label);
         btn.type = "button";
-        btn.setAttribute("aria-pressed", String(state.filter === key));
+        btn.setAttribute("aria-pressed", String(appState.filter === key));
         btn.addEventListener("click", () => {
-          state.filter = key;
+          appState.filter = key;
           renderFilters();
           renderItems();
         });
@@ -743,35 +1415,35 @@
 
     function createItemCard(item) {
       const bucket = item._bucket;
-      const card = el("article", `item-card ${bucket}`);
-
+      const card = el("article", `card item-card snow-surface ${bucket}`);
       const top = el("div", "item-top");
-      const titleText = `${item.file || "Unknown file"}${item.line ? ":" + item.line : ""}`;
-      top.append(el("h3", "item-file", titleText));
-
+      top.append(el("h3", "item-file", `${item.file || "Unknown"}${item.line ? ":" + item.line : ""}`));
       const badges = el("div", "badge-group");
-      const statusClass = bucket === "fixed" ? "badge-accent" : bucket === "reverted" ? "badge-warn" : "badge-neutral";
-      badges.append(el("span", `badge ${statusClass}`, item.status || bucket.toUpperCase()));
-      if (item.rule) badges.append(el("span", "badge badge-neutral", item.rule));
-      if (item.severity) badges.append(el("span", "badge badge-neutral", item.severity));
-      if (item.type) badges.append(el("span", "badge badge-neutral", item.type));
+      badges.append(el("span", `badge ${bucket === "fixed" ? "badge-emerald" : "badge-amber"}`, item.status || bucket.toUpperCase()));
+      if (item.rule) badges.append(el("span", "badge badge-cyan", item.rule));
+      if (item.type) badges.append(el("span", "badge", item.type));
       top.append(badges);
       card.append(top);
-
       if (item.message) card.append(el("p", "item-msg", item.message));
 
       const meta = el("div", "item-meta");
       meta.append(el("span", "", `Attempts: ${item.attempts ?? "—"}`));
       if (item.updatedAt) meta.append(el("span", "", `Updated: ${formatIst(item.updatedAt)}`));
-      if (item.commitHash) {
-        const commitWrap = el("span", "", "Local commit: ");
-        commitWrap.append(el("code", "inline-code", item.commitHash));
-        meta.append(commitWrap);
-      }
       if (item.verificationMethod) {
-        const verifyWrap = el("span", "", "Check: ");
-        verifyWrap.append(el("code", "inline-code", item.verificationMethod));
-        meta.append(verifyWrap);
+        const wrap = el("span", "", "Check: ");
+        wrap.append(el("code", "inline-code", item.verificationMethod));
+        meta.append(wrap);
+      }
+      if (item.commitHash) {
+        const btn = el("button", "btn btn-sm", `Copy ${item.commitHash}`);
+        btn.type = "button";
+        btn.addEventListener("click", () => copyText(item.commitHash, btn, `Copy ${item.commitHash}`));
+        meta.append(btn);
+      } else if (item.id) {
+        const btn = el("button", "btn btn-sm", "Copy ID");
+        btn.type = "button";
+        btn.addEventListener("click", () => copyText(item.id, btn, "Copy ID"));
+        meta.append(btn);
       }
       card.append(meta);
 
@@ -781,113 +1453,104 @@
         details.append(el("pre", "reason-pre", item.failureReason));
         card.append(details);
       }
-
       return card;
     }
 
     function renderItems() {
       const container = document.getElementById("items-list");
       container.replaceChildren();
-      const visible = state.filter === "all"
-        ? state.items
-        : state.items.filter((item) => item._bucket === state.filter);
-
+      const q = appState.issueQuery.trim().toLowerCase();
+      const visible = appState.items.filter((item) => {
+        if (appState.filter !== "all" && item._bucket !== appState.filter) return false;
+        if (!q) return true;
+        const haystack = [item.file, item.line, item.rule, item.message, item.commitHash, item.id, item.failureReason].join(" ").toLowerCase();
+        return haystack.includes(q);
+      });
       if (visible.length === 0) {
-        container.append(el("div", "empty-state", `No ${state.filter === "all" ? "" : state.filter + " "}items recorded in this shift.`));
+        container.append(el("div", "card empty-state snow-surface", "No matching issues found."));
         return;
       }
-
-      for (const item of visible) {
-        container.append(createItemCard(item));
-      }
+      for (const item of visible) container.append(createItemCard(item));
     }
 
-    function renderRecoveries(report) {
-      const container = document.getElementById("recovery-list");
-      container.replaceChildren();
-      const list = Array.isArray(report.crashRecoveries) ? report.crashRecoveries : [];
+    function renderRecoverySim() {
+      const summary = document.getElementById("recovery-summary");
+      const rec = appState.report?.crashRecoveries?.[0];
+      summary.textContent = rec
+        ? `Recorded: resumed ${rec.itemId} from ${rec.resumedPhase} at ${formatIst(rec.timestamp)}.`
+        : "No crash recoveries recorded.";
 
-      if (list.length === 0) {
-        container.append(el("p", "meta-note", "No crash recoveries recorded."));
-        return;
-      }
-
-      const ul = el("ul", "clean-list");
-      for (const rec of list) {
-        const li = el("li", "", "");
-        li.append(el("strong", "", `Resumed from ${rec.resumedPhase || "saved phase"}`));
-        li.append(document.createTextNode(" — "));
-        li.append(el("code", "inline-code", rec.itemId || "unknown"));
-        li.append(document.createTextNode(` at ${formatIst(rec.timestamp)} (${formatUtc(rec.timestamp)})`));
-        ul.append(li);
-      }
-      container.append(ul);
+      const stepsWrap = document.getElementById("sim-steps");
+      stepsWrap.replaceChildren();
+      SIM_STAGES.forEach((st, idx) => {
+        let cls = "sim-step";
+        if (idx === appState.simStage) cls += st.crash ? " crash" : " active";
+        stepsWrap.append(el("span", cls, st.label));
+      });
+      document.getElementById("sim-caption").textContent = SIM_STAGES[appState.simStage].text;
     }
 
-    function renderOmegaDetails(omegaPlan) {
-      const container = document.getElementById("omega-details");
-      const badge = document.getElementById("omega-cycle-badge");
-      container.replaceChildren();
-
-      if (!omegaPlan) {
-        container.textContent = "runs/omega-plan.json could not be loaded. Summary metadata is shown above.";
-        return;
-      }
-
-      if (omegaPlan.cycleNumber) {
-        badge.textContent = `Cycle ${omegaPlan.cycleNumber} plan`;
-      }
-
-      const participants = omegaPlan.plan?.participants;
-      if (Array.isArray(participants) && participants.length > 0) {
-        const row = el("div", "badge-group");
-        row.style.marginBottom = "12px";
-        for (const p of participants) {
-          const name = p?.endpoint?.name || p?.endpoint?.id || "Agent";
-          const role = p?.role ? ` (${p.role})` : "";
-          row.append(el("span", "badge badge-neutral", `${name}${role}`));
+    function replayRecoverySim() {
+      if (appState.simTimer) clearInterval(appState.simTimer);
+      appState.simStage = 0;
+      renderRecoverySim();
+      appState.simTimer = setInterval(() => {
+        if (appState.simStage >= SIM_STAGES.length - 1) {
+          clearInterval(appState.simTimer);
+          appState.simTimer = null;
+          return;
         }
-        container.append(row);
-      }
+        appState.simStage += 1;
+        renderRecoverySim();
+      }, 1150);
+    }
 
-      const workItems = omegaPlan.plan?.workItems;
+    function renderOmega(report, omegaPlan) {
+      const body = document.getElementById("omega-body");
+      const badge = document.getElementById("omega-badge");
+      body.replaceChildren();
+      if (omegaPlan?.cycleNumber) badge.textContent = `Cycle ${omegaPlan.cycleNumber} plan`;
+      const metaRow = el("div", "badge-group");
+      metaRow.style.marginBottom = "10px";
+      if (report.omega?.planId) metaRow.append(el("span", "badge badge-cyan", `Plan: ${report.omega.planId}`));
+      if (report.omega?.runId) metaRow.append(el("span", "badge", `Trace: ${report.omega.runId}`));
+      if (report.omega?.receiptStatus) metaRow.append(el("span", "badge badge-emerald", report.omega.receiptStatus));
+      body.append(metaRow);
+
+      const workItems = omegaPlan?.plan?.workItems;
       if (Array.isArray(workItems) && workItems.length > 0) {
         const ul = el("ul", "clean-list");
         for (const work of workItems) {
           const li = el("li");
           li.append(el("strong", "", `${work.title || work.id}: `));
           li.append(document.createTextNode(work.objective || ""));
-          if (work.ownerId) {
-            li.append(document.createTextNode(" · "));
-            li.append(el("code", "inline-code", work.ownerId));
-          }
           ul.append(li);
         }
-        container.append(ul);
+        body.append(ul);
       } else {
-        container.append(el("p", "meta-note", `Loaded Omega plan ${omegaPlan.planId || ""}.`));
+        body.append(el("p", "", "Open via GitHub Pages or an HTTP server to inspect full workItems from runs/omega-plan.json."));
       }
     }
 
     function renderLogOutput() {
       const pre = document.getElementById("log-output");
       const toggle = document.getElementById("log-toggle");
-      if (!state.logData) {
-        pre.textContent = "Log file could not be loaded.";
+      if (!appState.logData) {
+        pre.textContent = "Log preview activates when served via HTTP / GitHub Pages (./runs/night-shift.log).";
         return;
       }
-
-      const source = state.showHeartbeats ? state.logData.lines.slice(-120) : state.logData.events.slice(-60);
-      pre.textContent = source.join("\n");
-      toggle.setAttribute("aria-pressed", String(state.showHeartbeats));
-      toggle.textContent = state.showHeartbeats ? "Hide heartbeats" : "Show heartbeats";
+      const q = appState.logQuery.trim().toLowerCase();
+      const base = appState.showHeartbeats ? appState.logData.lines : appState.logData.events;
+      const filtered = q ? base.filter((line) => line.toLowerCase().includes(q)) : base.slice(-80);
+      pre.textContent = filtered.length > 0 ? filtered.join("\n") : "No log lines match your filter.";
+      toggle.setAttribute("aria-pressed", String(appState.showHeartbeats));
+      toggle.textContent = appState.showHeartbeats ? "Hide Heartbeats" : "Show Heartbeats";
     }
 
     async function fetchJsonOptional(url) {
       try {
         const res = await fetch(url);
-        if (!res.ok) return null;
-        return await res.json();
+        return res.ok ? await res.json() : null;
       } catch {
         return null;
       }
@@ -896,52 +1559,502 @@
     async function fetchTextOptional(url) {
       try {
         const res = await fetch(url);
-        if (!res.ok) return null;
-        return await res.text();
+        return res.ok ? await res.text() : null;
       } catch {
         return null;
       }
     }
 
-    function showError(message) {
-      const banner = document.getElementById("load-error");
-      banner.textContent = message;
-      banner.classList.remove("hidden");
+    // ---- Interactive Weather Canvas Engine (Rain umbrella + Snowdrift accumulation & brushing) ----
+    function initWeatherEngine() {
+      const canvas = document.getElementById("weather-canvas");
+      const ctx = canvas.getContext("2d");
+      if (!ctx) return;
+
+      const prefersReduced = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      let mode = prefersReduced ? "off" : "both";
+      let width = window.innerWidth;
+      let height = window.innerHeight;
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+      const pointer = { x: -999, y: -999, vx: 0, vy: 0, active: false, lastMove: 0 };
+      const BIN_SIZE = 8;
+      const MAX_SNOW_H = 14;
+      const driftMap = new Map();
+      const stars = [];
+      const snow = [];
+      const rain = [];
+      const puffs = [];
+      const splashes = [];
+      const ripples = [];
+      let skyFlash = 0;
+
+      function resize() {
+        width = window.innerWidth;
+        height = window.innerHeight;
+        canvas.width = Math.floor(width * dpr);
+        canvas.height = Math.floor(height * dpr);
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      }
+
+      function seedAmbient() {
+        stars.length = 0;
+        snow.length = 0;
+        rain.length = 0;
+        for (let i = 0; i < 65; i += 1) {
+          stars.push({ x: Math.random() * width, y: Math.random() * height, r: 0.6 + Math.random() * 1.1, a: 0.25 + Math.random() * 0.55, p: Math.random() * Math.PI * 2 });
+        }
+        for (let i = 0; i < 95; i += 1) {
+          snow.push(makeFlake(Math.random() * height));
+        }
+        for (let i = 0; i < 110; i += 1) {
+          rain.push(makeDrop(Math.random() * height));
+        }
+      }
+
+      function makeFlake(yPos) {
+        return {
+          x: Math.random() * width,
+          y: yPos,
+          r: 1.4 + Math.random() * 2.5,
+          vy: 0.55 + Math.random() * 1.05,
+          vx: (Math.random() - 0.5) * 0.35,
+          phase: Math.random() * Math.PI * 2,
+          alpha: 0.55 + Math.random() * 0.4
+        };
+      }
+
+      function makeDrop(yPos) {
+        return {
+          x: Math.random() * (width + 160) - 80,
+          y: yPos,
+          len: 12 + Math.random() * 18,
+          vy: 8 + Math.random() * 6,
+          vx: -1.8 - Math.random() * 1.1,
+          tint: Math.random() > 0.72 ? "cyan" : "ice"
+        };
+      }
+
+      function ensureBins(card, cardW) {
+        const count = Math.max(4, Math.ceil(cardW / BIN_SIZE));
+        const existing = driftMap.get(card);
+        if (existing && Math.abs(existing.bins.length - count) <= 1) return existing.bins;
+        const bins = new Float32Array(count);
+        if (existing) {
+          const lim = Math.min(existing.bins.length, count);
+          for (let i = 0; i < lim; i += 1) bins[i] = existing.bins[i];
+        }
+        driftMap.set(card, { bins });
+        return bins;
+      }
+
+      function sweepAllSnow() {
+        for (const [card, data] of driftMap.entries()) {
+          if (!card.isConnected) {
+            driftMap.delete(card);
+            continue;
+          }
+          const rect = card.getBoundingClientRect();
+          for (let i = 0; i < data.bins.length; i += 1) {
+            if (data.bins[i] > 1.2 && puffs.length < 180) {
+              puffs.push({
+                x: rect.left + i * BIN_SIZE,
+                y: rect.top - 2,
+                vx: (Math.random() - 0.5) * 6,
+                vy: -2.2 - Math.random() * 3.5,
+                r: 1.5 + Math.random() * 2,
+                life: 1
+              });
+            }
+            data.bins[i] = 0;
+          }
+        }
+      }
+
+      function getVisibleSurfaces() {
+        const list = [];
+        const nodes = document.querySelectorAll(".snow-surface");
+        for (const node of nodes) {
+          const rect = node.getBoundingClientRect();
+          if (rect.bottom > 4 && rect.top < height - 4 && rect.width > 60) {
+            list.push({ node, rect });
+          }
+        }
+        for (const card of driftMap.keys()) {
+          if (!card.isConnected) driftMap.delete(card);
+        }
+        return list;
+      }
+
+      function drawDriftsAndBrush(surfaces, isLight) {
+        const now = performance.now();
+        const cursorActive = pointer.active && (now - pointer.lastMove < 180);
+        for (const { node, rect } of surfaces) {
+          const bins = ensureBins(node, rect.width);
+          if (cursorActive && pointer.y >= rect.top - 32 && pointer.y <= rect.top + 28 && pointer.x >= rect.left && pointer.x <= rect.right) {
+            const centerBin = Math.floor((pointer.x - rect.left) / BIN_SIZE);
+            for (let b = Math.max(0, centerBin - 4); b <= Math.min(bins.length - 1, centerBin + 4); b += 1) {
+              if (bins[b] > 0.3) {
+                const take = Math.min(bins[b], 2.2 + Math.abs(pointer.vx) * 0.14);
+                bins[b] -= take;
+                if (puffs.length < 180 && Math.random() < 0.72) {
+                  puffs.push({
+                    x: rect.left + b * BIN_SIZE + 4,
+                    y: rect.top - bins[b],
+                    vx: pointer.vx * 0.32 + (Math.random() - 0.5) * 2.6,
+                    vy: -1.4 - Math.random() * 2.6,
+                    r: 1.4 + Math.random() * 1.9,
+                    life: 1
+                  });
+                }
+              }
+            }
+          }
+
+          ctx.fillStyle = isLight ? "rgba(255, 255, 255, 0.96)" : "rgba(232, 244, 255, 0.92)";
+          ctx.beginPath();
+          let started = false;
+          for (let i = 1; i < bins.length - 1; i += 1) {
+            const h = bins[i];
+            if (h <= 0.35) continue;
+            const px = rect.left + i * BIN_SIZE + BIN_SIZE * 0.5;
+            ctx.moveTo(px + BIN_SIZE * 0.95, rect.top + 2);
+            ctx.ellipse(px, rect.top + 1, BIN_SIZE * 0.95, h, 0, Math.PI, 0, false);
+            started = true;
+          }
+          if (started) ctx.fill();
+        }
+      }
+
+      function spawnSplash(x, y, count, color) {
+        for (let i = 0; i < count; i += 1) {
+          if (splashes.length > 160) break;
+          splashes.push({
+            x,
+            y,
+            vx: (Math.random() - 0.5) * 3.4,
+            vy: -1.8 - Math.random() * 2.6,
+            life: 1,
+            color
+          });
+        }
+      }
+
+      function updateSnow(surfaces, snowLimit, isLight, time) {
+        for (let i = 0; i < snowLimit; i += 1) {
+          const f = snow[i];
+          const prevY = f.y;
+          let pushX = 0;
+          let pushY = 0;
+          if (pointer.active) {
+            const dx = f.x - pointer.x;
+            const dy = f.y - pointer.y;
+            const distSq = dx * dx + dy * dy;
+            if (distSq < 115 * 115 && distSq > 1) {
+              const dist = Math.sqrt(distSq);
+              const force = (1 - dist / 115) * 2.4;
+              pushX = (dx / dist) * force + pointer.vx * 0.04;
+              pushY = (dy / dist) * force + pointer.vy * 0.02;
+            }
+          }
+          f.x += f.vx + Math.sin(time * 0.001 + f.phase) * 0.35 + pushX;
+          f.y += f.vy + pushY;
+
+          let landed = false;
+          for (const { node, rect } of surfaces) {
+            if (prevY <= rect.top + 3 && f.y >= rect.top - 1 && f.x >= rect.left + 10 && f.x <= rect.right - 10) {
+              const bins = ensureBins(node, rect.width);
+              const idx = Math.floor((f.x - rect.left) / BIN_SIZE);
+              if (idx >= 1 && idx < bins.length - 1 && bins[idx] < MAX_SNOW_H) {
+                bins[idx] = Math.min(MAX_SNOW_H, bins[idx] + 1.4);
+                bins[idx - 1] = Math.min(MAX_SNOW_H, bins[idx - 1] + 0.45);
+                bins[idx + 1] = Math.min(MAX_SNOW_H, bins[idx + 1] + 0.45);
+                landed = true;
+                break;
+              }
+            }
+          }
+
+          if (landed || f.y > height + 12 || f.x < -20 || f.x > width + 20) {
+            snow[i] = makeFlake(-8 - Math.random() * 24);
+          }
+
+          ctx.globalAlpha = f.alpha;
+          ctx.fillStyle = isLight ? "#9ec5ea" : "#eef6ff";
+          ctx.beginPath();
+          ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.globalAlpha = 1;
+      }
+
+      function updateRain(surfaces, dropLimit, isLight) {
+        ctx.lineWidth = 1.1;
+        for (let i = 0; i < dropLimit; i += 1) {
+          const d = rain[i];
+          const prevY = d.y;
+          let deflect = 0;
+          if (pointer.active) {
+            const dx = d.x - pointer.x;
+            const dy = d.y - pointer.y;
+            const distSq = dx * dx + dy * dy;
+            if (distSq < 92 * 92 && distSq > 1) {
+              const dist = Math.sqrt(distSq);
+              deflect = (dx / dist) * (1 - dist / 92) * 5.2;
+            }
+          }
+          d.x += d.vx + deflect + pointer.vx * 0.015;
+          d.y += d.vy;
+
+          let hit = false;
+          for (const { rect } of surfaces) {
+            if (prevY <= rect.top && d.y >= rect.top && d.x >= rect.left + 8 && d.x <= rect.right - 8) {
+              if (Math.random() < 0.36) {
+                spawnSplash(d.x, rect.top, 2, d.tint === "cyan" ? "#22e6ff" : "#cfe9ff");
+              }
+              hit = true;
+              break;
+            }
+          }
+
+          if (hit || d.y > height + 30 || d.x < -120) {
+            rain[i] = makeDrop(-25 - Math.random() * 80);
+          }
+
+          if (d.tint === "cyan") {
+            ctx.strokeStyle = isLight ? "rgba(2, 132, 199, 0.32)" : "rgba(34, 230, 255, 0.32)";
+          } else {
+            ctx.strokeStyle = isLight ? "rgba(71, 85, 105, 0.25)" : "rgba(220, 238, 255, 0.24)";
+          }
+          ctx.beginPath();
+          ctx.moveTo(d.x, d.y);
+          ctx.lineTo(d.x + d.vx * 1.4, d.y + d.len);
+          ctx.stroke();
+        }
+
+        if (pointer.active && (performance.now() - pointer.lastMove < 400)) {
+          ctx.strokeStyle = isLight ? "rgba(2, 132, 199, 0.24)" : "rgba(34, 230, 255, 0.25)";
+          ctx.lineWidth = 1.6;
+          ctx.beginPath();
+          ctx.arc(pointer.x, pointer.y, 44, Math.PI * 1.15, Math.PI * 1.85);
+          ctx.stroke();
+        }
+      }
+
+      function updateParticles(isLight) {
+        for (let i = puffs.length - 1; i >= 0; i -= 1) {
+          const p = puffs[i];
+          p.x += p.vx;
+          p.y += p.vy;
+          p.vy += 0.14;
+          p.life -= 0.024;
+          if (p.life <= 0) {
+            puffs.splice(i, 1);
+            continue;
+          }
+          ctx.globalAlpha = p.life;
+          ctx.fillStyle = isLight ? "#b4d5f3" : "#ffffff";
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        for (let i = splashes.length - 1; i >= 0; i -= 1) {
+          const s = splashes[i];
+          s.x += s.vx;
+          s.y += s.vy;
+          s.vy += 0.2;
+          s.life -= 0.045;
+          if (s.life <= 0) {
+            splashes.splice(i, 1);
+            continue;
+          }
+          ctx.globalAlpha = s.life;
+          ctx.fillStyle = s.color;
+          ctx.beginPath();
+          ctx.arc(s.x, s.y, 1.5, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        for (let i = ripples.length - 1; i >= 0; i -= 1) {
+          const r = ripples[i];
+          r.radius += 2.8;
+          r.life -= 0.032;
+          if (r.life <= 0) {
+            ripples.splice(i, 1);
+            continue;
+          }
+          ctx.globalAlpha = r.life;
+          ctx.strokeStyle = "#22e6ff";
+          ctx.lineWidth = 1.5;
+          ctx.beginPath();
+          ctx.arc(r.x, r.y, r.radius, 0, Math.PI * 2);
+          ctx.stroke();
+        }
+        ctx.globalAlpha = 1;
+      }
+
+      function frame(time) {
+        if (!document.hidden) {
+          ctx.clearRect(0, 0, width, height);
+          const isLight = document.documentElement.getAttribute("data-theme") === "light";
+
+          if (!isLight) {
+            for (const st of stars) {
+              const twinkle = 0.55 + Math.sin(time * 0.0014 + st.p) * 0.45;
+              ctx.globalAlpha = st.a * twinkle;
+              ctx.fillStyle = "#dceeff";
+              ctx.fillRect(st.x, st.y, st.r, st.r);
+            }
+            ctx.globalAlpha = 1;
+          }
+
+          if (skyFlash > 0.01) {
+            ctx.fillStyle = `rgba(34, 230, 255, ${skyFlash.toFixed(3)})`;
+            ctx.fillRect(0, 0, width, height);
+            skyFlash *= 0.88;
+          }
+
+          const surfaces = getVisibleSurfaces();
+          if (mode === "snow" || mode === "both") {
+            drawDriftsAndBrush(surfaces, isLight);
+            updateSnow(surfaces, mode === "snow" ? snow.length : 56, isLight, time);
+          }
+          if (mode === "rain" || mode === "both") {
+            updateRain(surfaces, mode === "rain" ? rain.length : 68, isLight);
+          }
+          updateParticles(isLight);
+
+          pointer.vx *= 0.82;
+          pointer.vy *= 0.82;
+        }
+        requestAnimationFrame(frame);
+      }
+
+      function setMode(next) {
+        mode = next;
+        const buttons = document.querySelectorAll(".wx-btn");
+        for (const btn of buttons) {
+          btn.setAttribute("aria-pressed", String(btn.dataset.wx === mode));
+        }
+        if (mode === "off") sweepAllSnow();
+      }
+
+      window.addEventListener("resize", () => {
+        resize();
+        seedAmbient();
+      });
+
+      window.addEventListener("pointermove", (e) => {
+        if (pointer.active) {
+          pointer.vx = Math.max(-28, Math.min(28, e.clientX - pointer.x));
+          pointer.vy = Math.max(-28, Math.min(28, e.clientY - pointer.y));
+        }
+        pointer.x = e.clientX;
+        pointer.y = e.clientY;
+        pointer.active = true;
+        pointer.lastMove = performance.now();
+      }, { passive: true });
+
+      window.addEventListener("pointerleave", () => {
+        pointer.active = false;
+      });
+
+      document.addEventListener("click", (e) => {
+        if (mode === "off") return;
+        const interactive = e.target.closest("a, button, input, summary, details");
+        if (interactive) return;
+        ripples.push({ x: e.clientX, y: e.clientY, radius: 6, life: 0.78 });
+        if (mode === "rain" || mode === "both") {
+          spawnSplash(e.clientX, e.clientY, 8, "#22e6ff");
+          skyFlash = 0.045;
+        }
+        if (mode === "snow" || mode === "both") {
+          for (let i = 0; i < 8; i += 1) {
+            if (puffs.length >= 180) break;
+            puffs.push({ x: e.clientX, y: e.clientY, vx: (Math.random() - 0.5) * 5, vy: -1.5 - Math.random() * 3, r: 1.8 + Math.random() * 1.8, life: 1 });
+          }
+        }
+      });
+
+      for (const btn of document.querySelectorAll(".wx-btn")) {
+        btn.addEventListener("click", () => setMode(btn.dataset.wx));
+      }
+      document.getElementById("sweep-snow").addEventListener("click", sweepAllSnow);
+
+      resize();
+      seedAmbient();
+      setMode(mode);
+      requestAnimationFrame(frame);
     }
 
     async function bootstrap() {
-      loadInitialTheme();
-      document.getElementById("theme-toggle").addEventListener("click", () => {
-        const current = document.documentElement.getAttribute("data-theme");
-        applyTheme(current === "dark" ? "light" : "dark");
-      });
+      let savedTheme = "dark";
+      try {
+        const stored = localStorage.getItem("nd-theme");
+        if (stored === "light" || stored === "dark") savedTheme = stored;
+      } catch {
+        savedTheme = "dark";
+      }
+      applyTheme(savedTheme);
 
-      document.getElementById("log-toggle").addEventListener("click", () => {
-        state.showHeartbeats = !state.showHeartbeats;
+      document.getElementById("theme-toggle").addEventListener("click", () => {
+        const cur = document.documentElement.getAttribute("data-theme");
+        applyTheme(cur === "dark" ? "light" : "dark");
+      });
+      document.getElementById("copy-url-btn").addEventListener("click", (e) => {
+        copyText(window.location.href, e.currentTarget, "Copy Page Link");
+      });
+      document.getElementById("cycle-play-btn").addEventListener("click", toggleCycleReplay);
+      document.getElementById("cycle-scrubber").addEventListener("input", (e) => {
+        stopCycleReplay();
+        appState.activeCycle = Number(e.currentTarget.value);
+        renderCycleTimeline();
+      });
+      document.getElementById("issue-search").addEventListener("input", (e) => {
+        appState.issueQuery = e.currentTarget.value;
+        renderItems();
+      });
+      document.getElementById("sim-replay-btn").addEventListener("click", replayRecoverySim);
+      document.getElementById("log-search").addEventListener("input", (e) => {
+        appState.logQuery = e.currentTarget.value;
         renderLogOutput();
       });
+      document.getElementById("log-toggle").addEventListener("click", () => {
+        appState.showHeartbeats = !appState.showHeartbeats;
+        renderLogOutput();
+      });
+      document.getElementById("log-copy").addEventListener("click", (e) => {
+        copyText(document.getElementById("log-output").textContent || "", e.currentTarget, "Copy Log");
+      });
 
-      const [report, omegaPlan, rawLog] = await Promise.all([
+      updateCountdown();
+      setInterval(updateCountdown, 1000);
+      initWeatherEngine();
+
+      const [liveReport, omegaPlan, rawLog] = await Promise.all([
         fetchJsonOptional("./runs/morning-report.json"),
         fetchJsonOptional("./runs/omega-plan.json"),
         fetchTextOptional("./runs/night-shift.log")
       ]);
 
-      if (!report) {
-        showError("Could not load ./runs/morning-report.json. Open this page through GitHub Pages (https://ammarcraft.github.io/night-daemon/) or a local HTTP server rather than file://.");
-        document.getElementById("shift-status-badge").textContent = "Data Unavailable";
-        return;
+      const banner = document.getElementById("source-banner");
+      if (!liveReport) {
+        banner.textContent = "Opened directly without HTTP server — displaying verified Dec 22–23 run snapshot. Live fetch from ./runs/ activates on GitHub Pages.";
+        banner.classList.remove("hidden");
       }
 
-      state.report = report;
-      state.items = normalizeItems(report);
-      state.logData = rawLog ? parseLog(rawLog) : null;
+      appState.report = liveReport || FALLBACK_REPORT;
+      appState.items = normalizeItems(appState.report);
+      appState.logData = rawLog ? parseLog(rawLog) : null;
 
-      renderOverview(report, state.logData);
+      renderHeroStats(appState.report, appState.logData);
+      renderKpis(appState.report, appState.logData);
+      renderCycleTimeline();
       renderFilters();
       renderItems();
-      renderRecoveries(report);
-      renderOmegaDetails(omegaPlan);
+      renderRecoverySim();
+      renderOmega(appState.report, omegaPlan);
       renderLogOutput();
     }
 
