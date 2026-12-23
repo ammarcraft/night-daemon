@@ -2,6 +2,7 @@
 
 Autonomous overnight tech-debt & code-quality crew built for the **WeMakeDevs × Sonar × Future AGI** hackathon using **Tirion CLI**, **Omega (`@future-agi/omega-core`)**, and **SonarQube Cloud**.
 
+- **Demo Video:** https://youtu.be/h8GMOES4GV0
 - **Interactive Dashboard:** https://ammarcraft.github.io/night-daemon/
 - **Raw Morning Report:** https://ammarcraft.github.io/night-daemon/runs/morning-report.html
 - **Target Repository:** https://github.com/ammarcraft/Clinic-Os (isolated local branch: `night-shift/2026-12-22`)
