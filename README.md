@@ -33,7 +33,7 @@ NightDaemon scans a target repository (`ammarcraft/Clinic-Os`), classifies risk,
 | Crash Recoveries Recorded | `1` (resumed `AaKeqWh2dff_oJVnu4GW` from `PATCHING`) |
 | Isolated Target Branch | `night-shift/2026-12-22` (local in `/workspaces/target-repo`; `main` untouched) |
 | Latest Omega Plan / Trace | `night-daemon-cycle-8-1797982586992` / `trace_night-daemon-cycle-8-1797982586992` |
-| `night-daemon` Quality Gate | **Passed** (SonarQube Cloud initial `main` analysis: Dec 22, 2026, 10:42 PM — 886 LOC, Security A / Reliability A (1) / Maintainability A / Hotspots 100%) |
+| `night-daemon` Quality Gate | **Passed** (SonarQube Cloud initial `main` analysis: Dec 23, 2026, 9:06 AM — 912 LOC, Security A / Reliability A (1) / Maintainability A / Hotspots 100%) |
 
 ### Verified Examples from Logs
 - **Dry Run Commit (`Cycle 1`):** `components/sections/Footer.tsx:32` (`AaKeqWmgdff_oJVnu4GU`, `typescript:S8786`) patched and committed locally as `c7eb35d` via `git diff --check`.
