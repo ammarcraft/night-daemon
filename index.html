@@ -1,0 +1,951 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>NightDaemon — Overnight Shift Dashboard</title>
+  <meta name="description" content="Live static dashboard rendering NightDaemon overnight shift artifacts from runs/morning-report.json, runs/omega-plan.json, and runs/night-shift.log.">
+  <style>
+    :root {
+      --bg: #111111;
+      --surface: #181b20;
+      --surface-2: #20252d;
+      --border: #2c333f;
+      --text: #dceeff;
+      --muted: #9eb3c7;
+      --accent: #00a896;
+      --accent-soft: rgba(0, 168, 150, 0.14);
+      --warn: #f59e0b;
+      --warn-soft: rgba(245, 158, 11, 0.14);
+      --neutral-soft: rgba(220, 238, 255, 0.08);
+      --btn-text: #06211e;
+      --radius: 14px;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+      --sans: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    }
+
+    html[data-theme="light"] {
+      --bg: #f4f9ff;
+      --surface: #ffffff;
+      --surface-2: #dceeff;
+      --border: #bfd6ec;
+      --text: #111111;
+      --muted: #3f5063;
+      --accent: #007a6d;
+      --accent-soft: rgba(0, 122, 109, 0.12);
+      --warn: #9a5b00;
+      --warn-soft: rgba(245, 158, 11, 0.16);
+      --neutral-soft: rgba(17, 17, 17, 0.06);
+      --btn-text: #ffffff;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--sans);
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    a {
+      color: var(--accent);
+      text-decoration: none;
+    }
+
+    a:hover,
+    a:focus-visible {
+      text-decoration: underline;
+    }
+
+    button:focus-visible,
+    summary:focus-visible,
+    a:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+    }
+
+    .container {
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 24px 20px 56px;
+    }
+
+    .topbar {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 16px;
+      padding-bottom: 20px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .brand-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .brand-dot {
+      width: 11px;
+      height: 11px;
+      border-radius: 50%;
+      background: var(--accent);
+      flex-shrink: 0;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: clamp(1.5rem, 2.5vw, 2rem);
+      letter-spacing: -0.02em;
+    }
+
+    .subtitle {
+      margin: 6px 0 0;
+      color: var(--muted);
+      font-size: 0.95rem;
+      max-width: 68ch;
+    }
+
+    .actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 8px 14px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      font: inherit;
+      font-size: 0.875rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .btn:hover {
+      background: var(--surface-2);
+      text-decoration: none;
+    }
+
+    .btn-primary {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: var(--btn-text);
+    }
+
+    .btn-primary:hover {
+      opacity: 0.92;
+      background: var(--accent);
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 3px 10px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      letter-spacing: 0.01em;
+      white-space: nowrap;
+    }
+
+    .badge-accent {
+      background: var(--accent-soft);
+      color: var(--accent);
+      border: 1px solid rgba(0, 168, 150, 0.35);
+    }
+
+    .badge-warn {
+      background: var(--warn-soft);
+      color: var(--warn);
+      border: 1px solid rgba(245, 158, 11, 0.35);
+    }
+
+    .badge-neutral {
+      background: var(--neutral-soft);
+      color: var(--text);
+      border: 1px solid var(--border);
+    }
+
+    .banner {
+      margin-top: 20px;
+      padding: 14px 16px;
+      border-radius: var(--radius);
+      border: 1px solid rgba(245, 158, 11, 0.45);
+      background: var(--warn-soft);
+      color: var(--text);
+      font-size: 0.9rem;
+    }
+
+    .hidden {
+      display: none;
+    }
+
+    .kpi-grid {
+      margin-top: 24px;
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 12px;
+    }
+
+    .kpi-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px;
+    }
+
+    .kpi-label {
+      color: var(--muted);
+      font-size: 0.8rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+
+    .kpi-value {
+      margin-top: 6px;
+      font-size: 1.65rem;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      letter-spacing: -0.02em;
+    }
+
+    .kpi-value.accent {
+      color: var(--accent);
+    }
+
+    .kpi-value.warn {
+      color: var(--warn);
+    }
+
+    .kpi-sub {
+      margin-top: 4px;
+      font-size: 0.78rem;
+      color: var(--muted);
+    }
+
+    .section {
+      margin-top: 28px;
+    }
+
+    .section-head {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 12px;
+    }
+
+    h2 {
+      margin: 0;
+      font-size: 1.15rem;
+      letter-spacing: -0.01em;
+    }
+
+    .meta-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+      gap: 12px;
+    }
+
+    .panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px;
+    }
+
+    .meta-label {
+      font-size: 0.78rem;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    .meta-value {
+      margin-top: 6px;
+      font-family: var(--mono);
+      font-size: 0.84rem;
+      word-break: break-word;
+    }
+
+    .meta-note {
+      margin-top: 6px;
+      font-size: 0.82rem;
+      color: var(--muted);
+    }
+
+    .filters {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .filter-btn {
+      padding: 6px 12px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      font: inherit;
+      font-size: 0.83rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .filter-btn[aria-pressed="true"] {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: var(--btn-text);
+    }
+
+    .items-list {
+      display: grid;
+      gap: 12px;
+    }
+
+    .item-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-left: 4px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px;
+    }
+
+    .item-card.fixed {
+      border-left-color: var(--accent);
+    }
+
+    .item-card.reverted {
+      border-left-color: var(--warn);
+    }
+
+    .item-top {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 10px;
+    }
+
+    .item-file {
+      margin: 0;
+      font-family: var(--mono);
+      font-size: 0.94rem;
+      font-weight: 700;
+      word-break: break-word;
+    }
+
+    .badge-group {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .item-msg {
+      margin: 10px 0;
+      font-size: 0.92rem;
+    }
+
+    .item-meta {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px 16px;
+      font-size: 0.81rem;
+      color: var(--muted);
+    }
+
+    .inline-code {
+      font-family: var(--mono);
+      background: var(--surface-2);
+      padding: 1px 6px;
+      border-radius: 6px;
+      color: var(--text);
+      font-size: 0.8rem;
+    }
+
+    details.reason-box {
+      margin-top: 12px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      background: var(--bg);
+      padding: 8px 12px;
+    }
+
+    details.reason-box summary {
+      cursor: pointer;
+      font-size: 0.82rem;
+      font-weight: 600;
+      color: var(--warn);
+    }
+
+    .reason-pre {
+      margin: 10px 0 4px;
+      white-space: pre-wrap;
+      word-break: break-word;
+      font-family: var(--mono);
+      font-size: 0.78rem;
+      color: var(--muted);
+      max-height: 220px;
+      overflow-y: auto;
+    }
+
+    .two-col {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+      gap: 12px;
+    }
+
+    .clean-list {
+      margin: 0;
+      padding-left: 18px;
+      display: grid;
+      gap: 8px;
+      font-size: 0.9rem;
+    }
+
+    .log-pre {
+      margin: 0;
+      padding: 14px;
+      border-radius: 10px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      font-family: var(--mono);
+      font-size: 0.78rem;
+      color: var(--text);
+      max-height: 320px;
+      overflow: auto;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+
+    .empty-state {
+      padding: 18px;
+      text-align: center;
+      color: var(--muted);
+      background: var(--surface);
+      border: 1px dashed var(--border);
+      border-radius: var(--radius);
+      font-size: 0.9rem;
+    }
+
+    footer {
+      margin-top: 36px;
+      padding-top: 18px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 10px;
+      font-size: 0.84rem;
+      color: var(--muted);
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header class="topbar">
+      <div>
+        <div class="brand-row">
+          <span class="brand-dot" aria-hidden="true"></span>
+          <h1>NightDaemon</h1>
+          <span id="shift-status-badge" class="badge badge-neutral">Loading shift...</span>
+        </div>
+        <p class="subtitle">
+          Autonomous overnight tech-debt crew built with Tirion CLI, Omega orchestration, and SonarQube Cloud for
+          <a href="https://github.com/ammarcraft/Clinic-Os" target="_blank" rel="noopener noreferrer">ammarcraft/Clinic-Os</a>.
+          Every figure below is loaded live from <span class="inline-code">runs/</span>.
+        </p>
+      </div>
+      <div class="actions">
+        <a class="btn btn-primary" href="./runs/morning-report.html">Raw HTML Report</a>
+        <a class="btn" href="https://github.com/ammarcraft/night-daemon" target="_blank" rel="noopener noreferrer">GitHub Repo</a>
+        <button id="theme-toggle" type="button" class="btn" aria-label="Switch color theme">Light mode</button>
+      </div>
+    </header>
+
+    <div id="load-error" class="banner hidden" role="alert"></div>
+
+    <main>
+      <section class="section" aria-label="Shift metrics">
+        <div id="kpi-grid" class="kpi-grid"></div>
+      </section>
+
+      <section class="section" aria-label="Shift metadata and Quality Gate">
+        <div class="meta-grid">
+          <div class="panel">
+            <div class="meta-label">SonarQube Quality Gate (night-daemon)</div>
+            <div class="meta-value"><span class="badge badge-accent">Passed</span></div>
+            <p class="meta-note">Snapshot from Dec 23, 2026, 9:06 AM IST · 912 LOC · Security A (0) · Reliability A (1) · Maintainability A (0) · Hotspots 100%</p>
+            <p class="meta-note">
+              <a href="https://sonarcloud.io/project/overview?id=ammarcraft_night-daemon" target="_blank" rel="noopener noreferrer">Open SonarQube Cloud</a>
+            </p>
+          </div>
+          <div class="panel">
+            <div class="meta-label">Isolated Target Branch</div>
+            <div id="meta-branch" class="meta-value">—</div>
+            <p class="meta-note">Local branch only in <span class="inline-code">/workspaces/target-repo</span>. NightDaemon never runs <span class="inline-code">git push</span> and keeps <span class="inline-code">main</span> untouched.</p>
+          </div>
+          <div class="panel">
+            <div class="meta-label">Omega Orchestration Trace</div>
+            <div id="meta-omega-plan" class="meta-value">—</div>
+            <div id="meta-omega-trace" class="meta-note">—</div>
+            <div id="meta-omega-status" class="meta-note">—</div>
+          </div>
+          <div class="panel">
+            <div class="meta-label">Shift Window</div>
+            <div id="meta-window-ist" class="meta-value">—</div>
+            <div id="meta-window-utc" class="meta-note">—</div>
+          </div>
+        </div>
+      </section>
+
+      <section class="section" aria-labelledby="items-heading">
+        <div class="section-head">
+          <h2 id="items-heading">Queued SonarQube Issues &amp; Outcomes</h2>
+          <div id="filter-bar" class="filters" role="group" aria-label="Filter items by outcome"></div>
+        </div>
+        <div id="items-list" class="items-list"></div>
+      </section>
+
+      <section class="section two-col" aria-label="Recovery and honest notes">
+        <div class="panel">
+          <h2>Crash-Recovery Timeline</h2>
+          <div id="recovery-list" style="margin-top: 12px;"></div>
+        </div>
+        <div class="panel">
+          <h2>Honest Engineering Findings</h2>
+          <ul class="clean-list" style="margin-top: 12px;">
+            <li><strong>Direct commits under auto permissions:</strong> Tirion ran <span class="inline-code">git add</span> / <span class="inline-code">git commit</span> despite the prompt instruction. Checking <span class="inline-code">git diff --quiet</span> alone missed those commits, so <span class="inline-code">BeforeAfterSlider.tsx:39</span> was logged as <span class="inline-code">REVERTED</span> (<span class="inline-code">No git diff produced</span>).</li>
+            <li><strong>Verification split:</strong> <span class="inline-code">c7eb35d</span> verified via <span class="inline-code">git diff --check</span>, while <span class="inline-code">ed9839e</span> and <span class="inline-code">6154ed5</span> recorded <span class="inline-code">tsc --noEmit</span>.</li>
+            <li><strong>Timeouts preserved honestly:</strong> Lines 69 and 85 of <span class="inline-code">app/admin/appointments/page.tsx</span> hit the 180s Tirion timeout (line 69 also saw high-demand provider retries) and were marked <span class="inline-code">REVERTED</span>.</li>
+            <li><strong>v2 roadmap:</strong> Compare <span class="inline-code">git rev-parse HEAD</span> before/after Tirion runs, restrict shell commits, and persist cross-shift memory with <span class="inline-code">FileMemoryStore</span>.</li>
+          </ul>
+        </div>
+      </section>
+
+      <section class="section" aria-labelledby="omega-heading">
+        <div class="panel">
+          <div class="section-head">
+            <h2 id="omega-heading">Omega Orchestration Plan Details</h2>
+            <span id="omega-cycle-badge" class="badge badge-neutral">runs/omega-plan.json</span>
+          </div>
+          <div id="omega-details" class="meta-note">Loading Omega plan...</div>
+        </div>
+      </section>
+
+      <section class="section" aria-labelledby="log-heading">
+        <div class="panel">
+          <div class="section-head">
+            <h2 id="log-heading">Shift Log (<span class="inline-code">runs/night-shift.log</span>)</h2>
+            <button id="log-toggle" type="button" class="btn" aria-pressed="false">Show heartbeats</button>
+          </div>
+          <pre id="log-output" class="log-pre">Loading log output...</pre>
+        </div>
+      </section>
+    </main>
+
+    <footer>
+      <span>NightDaemon · WeMakeDevs × Sonar × Future AGI · MIT License</span>
+      <span>Data sources: <a href="./runs/morning-report.json">morning-report.json</a> · <a href="./runs/omega-plan.json">omega-plan.json</a> · <a href="./runs/night-shift.log">night-shift.log</a></span>
+    </footer>
+  </div>
+
+  <script>
+    const state = {
+      report: null,
+      items: [],
+      filter: "all",
+      logData: null,
+      showHeartbeats: false
+    };
+
+    function el(tag, className, text) {
+      const node = document.createElement(tag);
+      if (className) node.className = className;
+      if (text !== undefined && text !== null) node.textContent = String(text);
+      return node;
+    }
+
+    function applyTheme(theme) {
+      const next = theme === "light" ? "light" : "dark";
+      document.documentElement.setAttribute("data-theme", next);
+      const toggle = document.getElementById("theme-toggle");
+      if (toggle) {
+        toggle.textContent = next === "dark" ? "Light mode" : "Dark mode";
+        toggle.setAttribute("aria-label", next === "dark" ? "Switch to light mode" : "Switch to dark mode");
+      }
+      try {
+        localStorage.setItem("nd-theme", next);
+      } catch {
+        // Ignore storage errors in restricted browsing contexts.
+      }
+    }
+
+    function loadInitialTheme() {
+      let saved = "dark";
+      try {
+        const stored = localStorage.getItem("nd-theme");
+        if (stored === "light" || stored === "dark") saved = stored;
+      } catch {
+        saved = "dark";
+      }
+      applyTheme(saved);
+    }
+
+    function formatUtc(iso) {
+      if (!iso) return "—";
+      const d = new Date(iso);
+      if (Number.isNaN(d.getTime())) return String(iso);
+      return d.toISOString().slice(0, 19).replace("T", " ") + " UTC";
+    }
+
+    function formatIst(iso) {
+      if (!iso) return "—";
+      const d = new Date(iso);
+      if (Number.isNaN(d.getTime())) return String(iso);
+      return new Intl.DateTimeFormat("en-IN", {
+        timeZone: "Asia/Kolkata",
+        day: "2-digit",
+        month: "short",
+        hour: "2-digit",
+        minute: "2-digit",
+        hour12: true
+      }).format(d) + " IST";
+    }
+
+    function formatWallDuration(ms) {
+      if (!Number.isFinite(ms) || ms <= 0) return null;
+      const totalSec = Math.floor(ms / 1000);
+      const h = Math.floor(totalSec / 3600);
+      const m = Math.floor((totalSec % 3600) / 60);
+      const s = totalSec % 60;
+      return `${h}h ${m}m ${s}s`;
+    }
+
+    function parseLog(raw) {
+      const lines = raw.split(/\r?\n/).filter((line) => line.trim().length > 0);
+      const tsPattern = /^\[(\d{4}-\d{2}-\d{2}T[\d:.]+Z)\]/;
+      let firstTs = null;
+      let lastTs = null;
+
+      for (const line of lines) {
+        const match = tsPattern.exec(line);
+        if (match) {
+          if (!firstTs) firstTs = match[1];
+          lastTs = match[1];
+        }
+      }
+
+      const wallMs = firstTs && lastTs ? Date.parse(lastTs) - Date.parse(firstTs) : 0;
+      const cleanExit = lines.some((line) => line.includes("NightDaemon shift duration completed cleanly."));
+      const events = lines.filter((line) => !line.includes("HEARTBEAT"));
+      return { lines, events, firstTs, lastTs, wallMs, cleanExit };
+    }
+
+    function normalizeItems(report) {
+      const buckets = [
+        ["fixed", report.fixed],
+        ["reverted", report.reverted],
+        ["skipped", report.skipped],
+        ["pending", report.pending]
+      ];
+      const list = [];
+      for (const [bucket, entries] of buckets) {
+        if (!Array.isArray(entries)) continue;
+        for (const item of entries) {
+          list.push({ ...item, _bucket: bucket });
+        }
+      }
+      return list;
+    }
+
+    function addKpiCard(container, label, value, sub, toneClass) {
+      const card = el("div", "kpi-card");
+      card.append(el("div", "kpi-label", label));
+      card.append(el("div", toneClass ? `kpi-value ${toneClass}` : "kpi-value", value));
+      if (sub) card.append(el("div", "kpi-sub", sub));
+      container.append(card);
+    }
+
+    function renderOverview(report, logData) {
+      const badge = document.getElementById("shift-status-badge");
+      if (logData?.cleanExit) {
+        badge.className = "badge badge-accent";
+        badge.textContent = "Completed Cleanly";
+      } else {
+        badge.className = "badge badge-neutral";
+        badge.textContent = "Report Loaded";
+      }
+
+      const counts = report.counts || {};
+      const recoveries = Array.isArray(report.crashRecoveries) ? report.crashRecoveries.length : 0;
+      const wallLabel = formatWallDuration(logData?.wallMs) || report.duration || "—";
+
+      const kpiGrid = document.getElementById("kpi-grid");
+      kpiGrid.replaceChildren();
+      addKpiCard(kpiGrid, "Wall Runtime", wallLabel, report.duration ? `Cycle 8 report: ${report.duration}` : "", "accent");
+      addKpiCard(kpiGrid, "Cycles", report.cyclesCompleted ?? "—", "Autonomous shift loops");
+      addKpiCard(kpiGrid, "Fixed", counts.fixed ?? 0, "Committed locally", "accent");
+      addKpiCard(kpiGrid, "Reverted", counts.reverted ?? 0, "Safe revert / timeout", "warn");
+      addKpiCard(kpiGrid, "Skipped", counts.skipped ?? 0, "Flagged RISKY");
+      addKpiCard(kpiGrid, "Recoveries", recoveries, "Pull-the-plug resumed", "accent");
+
+      document.getElementById("meta-branch").textContent = report.approvalBranch || "—";
+      document.getElementById("meta-omega-plan").textContent = report.omega?.planId || "—";
+      document.getElementById("meta-omega-trace").textContent = report.omega?.runId ? `Trace: ${report.omega.runId}` : "Trace unavailable";
+      document.getElementById("meta-omega-status").textContent = report.omega?.receiptStatus ? `Status: ${report.omega.receiptStatus}` : "";
+
+      const endIso = logData?.lastTs || report.generatedAt;
+      document.getElementById("meta-window-ist").textContent = `${formatIst(report.shiftStartedAt)} → ${formatIst(endIso)}`;
+      document.getElementById("meta-window-utc").textContent = `${formatUtc(report.shiftStartedAt)} → ${formatUtc(endIso)}`;
+    }
+
+    function renderFilters() {
+      const bar = document.getElementById("filter-bar");
+      bar.replaceChildren();
+      const counts = state.report?.counts || {};
+      const defs = [
+        ["all", `All (${state.items.length})`],
+        ["fixed", `Fixed (${counts.fixed ?? 0})`],
+        ["reverted", `Reverted (${counts.reverted ?? 0})`],
+        ["skipped", `Skipped (${counts.skipped ?? 0})`],
+        ["pending", `Pending (${counts.pending ?? 0})`]
+      ];
+
+      for (const [key, label] of defs) {
+        const btn = el("button", "filter-btn", label);
+        btn.type = "button";
+        btn.setAttribute("aria-pressed", String(state.filter === key));
+        btn.addEventListener("click", () => {
+          state.filter = key;
+          renderFilters();
+          renderItems();
+        });
+        bar.append(btn);
+      }
+    }
+
+    function createItemCard(item) {
+      const bucket = item._bucket;
+      const card = el("article", `item-card ${bucket}`);
+
+      const top = el("div", "item-top");
+      const titleText = `${item.file || "Unknown file"}${item.line ? ":" + item.line : ""}`;
+      top.append(el("h3", "item-file", titleText));
+
+      const badges = el("div", "badge-group");
+      const statusClass = bucket === "fixed" ? "badge-accent" : bucket === "reverted" ? "badge-warn" : "badge-neutral";
+      badges.append(el("span", `badge ${statusClass}`, item.status || bucket.toUpperCase()));
+      if (item.rule) badges.append(el("span", "badge badge-neutral", item.rule));
+      if (item.severity) badges.append(el("span", "badge badge-neutral", item.severity));
+      if (item.type) badges.append(el("span", "badge badge-neutral", item.type));
+      top.append(badges);
+      card.append(top);
+
+      if (item.message) card.append(el("p", "item-msg", item.message));
+
+      const meta = el("div", "item-meta");
+      meta.append(el("span", "", `Attempts: ${item.attempts ?? "—"}`));
+      if (item.updatedAt) meta.append(el("span", "", `Updated: ${formatIst(item.updatedAt)}`));
+      if (item.commitHash) {
+        const commitWrap = el("span", "", "Local commit: ");
+        commitWrap.append(el("code", "inline-code", item.commitHash));
+        meta.append(commitWrap);
+      }
+      if (item.verificationMethod) {
+        const verifyWrap = el("span", "", "Check: ");
+        verifyWrap.append(el("code", "inline-code", item.verificationMethod));
+        meta.append(verifyWrap);
+      }
+      card.append(meta);
+
+      if (item.failureReason) {
+        const details = el("details", "reason-box");
+        details.append(el("summary", "", "Inspect failure log"));
+        details.append(el("pre", "reason-pre", item.failureReason));
+        card.append(details);
+      }
+
+      return card;
+    }
+
+    function renderItems() {
+      const container = document.getElementById("items-list");
+      container.replaceChildren();
+      const visible = state.filter === "all"
+        ? state.items
+        : state.items.filter((item) => item._bucket === state.filter);
+
+      if (visible.length === 0) {
+        container.append(el("div", "empty-state", `No ${state.filter === "all" ? "" : state.filter + " "}items recorded in this shift.`));
+        return;
+      }
+
+      for (const item of visible) {
+        container.append(createItemCard(item));
+      }
+    }
+
+    function renderRecoveries(report) {
+      const container = document.getElementById("recovery-list");
+      container.replaceChildren();
+      const list = Array.isArray(report.crashRecoveries) ? report.crashRecoveries : [];
+
+      if (list.length === 0) {
+        container.append(el("p", "meta-note", "No crash recoveries recorded."));
+        return;
+      }
+
+      const ul = el("ul", "clean-list");
+      for (const rec of list) {
+        const li = el("li", "", "");
+        li.append(el("strong", "", `Resumed from ${rec.resumedPhase || "saved phase"}`));
+        li.append(document.createTextNode(" — "));
+        li.append(el("code", "inline-code", rec.itemId || "unknown"));
+        li.append(document.createTextNode(` at ${formatIst(rec.timestamp)} (${formatUtc(rec.timestamp)})`));
+        ul.append(li);
+      }
+      container.append(ul);
+    }
+
+    function renderOmegaDetails(omegaPlan) {
+      const container = document.getElementById("omega-details");
+      const badge = document.getElementById("omega-cycle-badge");
+      container.replaceChildren();
+
+      if (!omegaPlan) {
+        container.textContent = "runs/omega-plan.json could not be loaded. Summary metadata is shown above.";
+        return;
+      }
+
+      if (omegaPlan.cycleNumber) {
+        badge.textContent = `Cycle ${omegaPlan.cycleNumber} plan`;
+      }
+
+      const participants = omegaPlan.plan?.participants;
+      if (Array.isArray(participants) && participants.length > 0) {
+        const row = el("div", "badge-group");
+        row.style.marginBottom = "12px";
+        for (const p of participants) {
+          const name = p?.endpoint?.name || p?.endpoint?.id || "Agent";
+          const role = p?.role ? ` (${p.role})` : "";
+          row.append(el("span", "badge badge-neutral", `${name}${role}`));
+        }
+        container.append(row);
+      }
+
+      const workItems = omegaPlan.plan?.workItems;
+      if (Array.isArray(workItems) && workItems.length > 0) {
+        const ul = el("ul", "clean-list");
+        for (const work of workItems) {
+          const li = el("li");
+          li.append(el("strong", "", `${work.title || work.id}: `));
+          li.append(document.createTextNode(work.objective || ""));
+          if (work.ownerId) {
+            li.append(document.createTextNode(" · "));
+            li.append(el("code", "inline-code", work.ownerId));
+          }
+          ul.append(li);
+        }
+        container.append(ul);
+      } else {
+        container.append(el("p", "meta-note", `Loaded Omega plan ${omegaPlan.planId || ""}.`));
+      }
+    }
+
+    function renderLogOutput() {
+      const pre = document.getElementById("log-output");
+      const toggle = document.getElementById("log-toggle");
+      if (!state.logData) {
+        pre.textContent = "Log file could not be loaded.";
+        return;
+      }
+
+      const source = state.showHeartbeats ? state.logData.lines.slice(-120) : state.logData.events.slice(-60);
+      pre.textContent = source.join("\n");
+      toggle.setAttribute("aria-pressed", String(state.showHeartbeats));
+      toggle.textContent = state.showHeartbeats ? "Hide heartbeats" : "Show heartbeats";
+    }
+
+    async function fetchJsonOptional(url) {
+      try {
+        const res = await fetch(url);
+        if (!res.ok) return null;
+        return await res.json();
+      } catch {
+        return null;
+      }
+    }
+
+    async function fetchTextOptional(url) {
+      try {
+        const res = await fetch(url);
+        if (!res.ok) return null;
+        return await res.text();
+      } catch {
+        return null;
+      }
+    }
+
+    function showError(message) {
+      const banner = document.getElementById("load-error");
+      banner.textContent = message;
+      banner.classList.remove("hidden");
+    }
+
+    async function bootstrap() {
+      loadInitialTheme();
+      document.getElementById("theme-toggle").addEventListener("click", () => {
+        const current = document.documentElement.getAttribute("data-theme");
+        applyTheme(current === "dark" ? "light" : "dark");
+      });
+
+      document.getElementById("log-toggle").addEventListener("click", () => {
+        state.showHeartbeats = !state.showHeartbeats;
+        renderLogOutput();
+      });
+
+      const [report, omegaPlan, rawLog] = await Promise.all([
+        fetchJsonOptional("./runs/morning-report.json"),
+        fetchJsonOptional("./runs/omega-plan.json"),
+        fetchTextOptional("./runs/night-shift.log")
+      ]);
+
+      if (!report) {
+        showError("Could not load ./runs/morning-report.json. Open this page through GitHub Pages (https://ammarcraft.github.io/night-daemon/) or a local HTTP server rather than file://.");
+        document.getElementById("shift-status-badge").textContent = "Data Unavailable";
+        return;
+      }
+
+      state.report = report;
+      state.items = normalizeItems(report);
+      state.logData = rawLog ? parseLog(rawLog) : null;
+
+      renderOverview(report, state.logData);
+      renderFilters();
+      renderItems();
+      renderRecoveries(report);
+      renderOmegaDetails(omegaPlan);
+      renderLogOutput();
+    }
+
+    void bootstrap();
+  </script>
+</body>
+</html>
