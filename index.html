@@ -978,7 +978,7 @@
           <li><strong>Tirion direct commits:</strong> Under <span class="inline-code">--access auto</span>, Tirion ran <span class="inline-code">git add</span> / <span class="inline-code">git commit</span> despite prompt rules. Checking only <span class="inline-code">git diff --quiet</span> missed those commits, so <span class="inline-code">BeforeAfterSlider.tsx:39</span> was logged as <span class="inline-code">REVERTED</span>.</li>
           <li><strong>Verification split:</strong> <span class="inline-code">c7eb35d</span> passed via <span class="inline-code">git diff --check</span>, while <span class="inline-code">ed9839e</span> and <span class="inline-code">6154ed5</span> recorded <span class="inline-code">tsc --noEmit</span>.</li>
           <li><strong>Timeouts logged honestly:</strong> Lines 69 and 85 of <span class="inline-code">appointments/page.tsx</span> hit the 180s Tirion timeout (line 69 also saw provider retries) and were reverted.</li>
-          <li><strong>SonarQube snapshot:</strong> <span class="inline-code">night-daemon</span> passed on Dec 23, 2026, 9:06 AM IST (912 LOC · Security A (0) · Reliability A (1) · Maintainability A (0) · Hotspots 100%).</li>
+          <li><strong>SonarQube snapshot:</strong> <span class="inline-code">night-daemon</span> passed on Dec 23, 2026, 9:32 AM IST (2.7k LOC · Security A (0) · Reliability A (2) · Maintainability A (0) · Hotspots 100%).</li>
           <li><strong>v2 plan:</strong> Compare <span class="inline-code">git rev-parse HEAD</span> before/after Tirion runs, restrict shell commits, and add <span class="inline-code">FileMemoryStore</span>.</li>
         </ul>
       </div>
